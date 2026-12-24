@@ -1,0 +1,18 @@
+:root{--card:#182C34;--line:#2E4852;--ink:#E3ECEA;--soft:#A3BBC0;--sea:#6CC5CC;--mark:#4A3A16;--chip:#223B45}
+.stApp,[data-testid="stHeader"],[data-testid="stBottom"]>div,[data-testid="stDialog"] [role="dialog"]{background:#0E1B21;color:var(--ink)}
+.stApp h1,.stApp h2,.stApp h3,.stApp p,.stApp li,.stApp label,.stApp summary,[data-testid="stDialog"] p,[data-testid="stDialog"] h2,[data-testid="stDialog"] h3,.topic b,.passage{color:var(--ink)}
+.hero b{color:#fff}.place,.passage summary{color:var(--sea)}
+.stApp button[kind="secondary"]:not([data-testid="stSidebar"] *),.stApp button[data-variant="pills"],[data-testid="stDialog"] button[kind="secondary"]{background:var(--card);border-color:var(--line);color:var(--ink)}
+.stApp button[data-variant="pills"][aria-checked="true"]{background:#1F4A54;border-color:var(--sea);color:var(--ink)}
+[data-testid="stChatInput"],[data-testid="stChatInput"]>div,[data-testid="stChatInput"] textarea{background:var(--card);color:var(--ink);border-color:var(--line)}
+[data-testid="stChatInput"] textarea::placeholder{color:var(--soft)}
+[data-testid="stChatMessage"]{background:transparent}
+[data-testid="stExpander"] details,[data-testid="stVerticalBlockBorderWrapper"]{border-color:var(--line)}
+.stMarkdownBadge{background:var(--chip)!important;color:#C9DADA!important}
+.st-key-map button,.st-key-map button:hover{background:#FFFDF6!important}.stApp .st-key-map button p{color:#12303A}
+.st-key-map button[kind="primary"]{background:#C8452D!important}.stApp .st-key-map button[kind="primary"] p,.stApp button[kind="primary"]:not([data-testid="stSidebar"] *) p{color:#fff}.st-key-map button{border-color:#C8452D!important}
+.st-key-map{filter:brightness(.86)}
+[data-testid="stTabs"] [role="tab"] p{color:var(--soft)}[data-testid="stTabs"] [role="tab"][aria-selected="true"] p{color:var(--sea)}
+[data-testid="stHeader"] button,[data-testid="stDialog"] button[aria-label="Close"]{color:var(--ink)}
+[data-testid="stChatInput"] button svg{fill:var(--ink)}
+.stApp button[data-variant="pills"] *{color:var(--ink)}

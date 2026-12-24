@@ -1,0 +1,74 @@
+"""Answers from the evidence as a list of key points, or as text written from them in a second model call.
+
+Stage 7 of 9: reads the passages and writes the points (third model call, the longest step).
+"""
+import re  # recognises a numbered point
+from contextlib import closing  # stops the model when enough is written
+from typing import Generator, Iterator  # return types of the line-by-line methods
+
+from ramayana_rag.domain.protocols import ChatModel  # the interface this class depends on
+from ramayana_rag.reasoning.citations import name_numbers  # turns passage numbers into places in the book
+from ramayana_rag.reasoning.prompts import MOST_POINTS, REFUSAL_SENTENCE, answer_messages, points_messages  # prompt text lives in prompts.py
+
+
+START_AGAIN = None  # yielded when the lines so far do not count
+_ITEM = re.compile(r"\s*(?:\d+[.)]|[-*\u2022])\s")  # the start of a point
+_SOURCE = re.compile(r"[\[\u3010][^\]\u3011]*[\]\u3011]")  # numbers of passages
+
+
+def _words(line: str) -> str:  # for comparing points
+    """Return the words of a point without its number, sources, capitals and punctuation."""
+    return " ".join(re.findall(r"\w+", _SOURCE.sub("", _ITEM.sub("", line, count=1)).lower()))  # only what is said
+
+
+class Answerer:  # one job: writing answers
+    """Asks the generator model for the key points, which are the answer unless written text is wanted."""
+
+    def __init__(self, chat: ChatModel, written: bool = False, steadier: ChatModel | None = None):  # models injected so tests can use fakes
+        self._chat = chat  # the chat model used for both steps
+        self._written = written  # whether the points are turned into text, which takes longer
+        self._steadier = steadier  # the same model, set to avoid repeating itself
+
+    def write(self, question: str, hits) -> str:  # returns text with citation tags
+        """Return the answer text for the question grounded in the hits, or the refusal when no point was found."""
+        finished: list[str] = []  # lines that stand
+        for line in self.lines(question, hits):  # as they are written
+            finished = [] if line is START_AGAIN else [*finished, line]  # forget a try that went wrong
+        return "\n".join(finished)  # every line at once
+
+    def lines(self, question: str, hits, thoughtful: bool = False, feelings=(), sides=(), teachings=()) -> Iterator[str | None]:  # the same answer, line by line
+        """Yield each line of the answer, with citation tags, as soon as it is complete; START_AGAIN means that the lines so far do not count."""
+        if thoughtful or not self._written:  # the points are complete, cited statements
+            yield from self._points(question, hits, thoughtful, feelings, sides, teachings)  # they are the answer
+            return  # no second call
+        points = self._chat.chat("generator", points_messages(question, hits), False).strip()  # what must not be left out
+        if points.startswith(REFUSAL_SENTENCE):  # the passages do not hold the answer
+            yield REFUSAL_SENTENCE  # no second call is needed
+            return  # done
+        yield name_numbers(self._chat.chat("generator", answer_messages(question, hits, points), False).strip(), hits)  # the written answer
+
+    def _points(self, question: str, hits, thoughtful: bool, feelings=(), sides=(), teachings=()) -> Iterator[str | None]:  # the points while they are written
+        """Yield each point; when the model starts to repeat itself, drop that try and write once more with the steadier model."""
+        messages = points_messages(question, hits, thoughtful, feelings, sides, teachings)  # the same for both tries, so the passages are read only once
+        stuck = yield from self._try(self._chat, messages, hits)  # the usual way
+        if stuck and self._steadier is not None:  # what was written before the repeats is often wrong too
+            yield START_AGAIN  # the lines so far do not count
+            yield from self._try(self._steadier, messages, hits)  # a repeat is still left out here
+
+    def _try(self, chat: ChatModel, messages: list[dict], hits) -> Generator[str, None, bool]:  # one reply of the model
+        """Yield each finished point once, stop the model after the most points allowed, and return True when it repeated a point."""
+        waiting, written, seen = "", 0, set()  # text of the line being written, points finished, and their words
+        with closing(chat.stream("generator", messages)) as pieces:  # closing it stops the model
+            for piece in pieces:  # a few letters at a time
+                *finished, waiting = (waiting + piece).split("\n")  # whole lines and the start of the next
+                for line in filter(str.strip, finished):  # usually none or one; blank lines say nothing
+                    if _words(line) in seen:  # said before, so the rest would be the same again
+                        return True  # stop the model
+                    seen.add(_words(line))  # remember it
+                    yield name_numbers(line.strip(), hits)  # with places in the book
+                    written += bool(_ITEM.match(line))  # count points, not headings
+                    if written == MOST_POINTS:  # the most important come first
+                        return False  # the rest is not worth the wait
+        if waiting.strip() and _words(waiting) not in seen:  # the last line has no line break after it
+            yield name_numbers(waiting.strip(), hits)  # finish with it
+        return False  # nothing was repeated

@@ -1,0 +1,14 @@
+pytest
+pydantic
+httpx
+fastapi
+uvicorn
+streamlit
+chromadb
+sentence-transformers
+rank-bm25
+tiktoken
+deepeval
+sentry-sdk<3
+numpy
+mlx-audio; sys_platform == "darwin" and platform_machine == "arm64"

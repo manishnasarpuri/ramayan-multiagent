@@ -1,0 +1,22 @@
+"""One search for each side of a question, by rules."""
+import pytest  # many cases
+
+from ramayana_rag.retrieval.parts import divide, names  # units under test
+
+
+@pytest.mark.parametrize("question, parts", [  # question and expected searches
+    ("How do Sita and Lakshmana each persuade Rama?", ["How do Sita persuade Rama?", "How do Lakshmana persuade Rama?"]),  # two people
+    ("How does Kumbhakarna's advice to Ravana differ from Vibhishana's?", ["Kumbhakarna's advice to Ravana", "Vibhishana's advice to Ravana"]),  # one against the other
+    ("How does Kaikeyi's first reaction compare with her later demand?", ["Kaikeyi's first reaction", "Kaikeyi: her later demand"]),  # one person, two moments
+    ("What does Ravana promise, and what does he threaten?", ["What does Ravana promise", "Ravana: what does he threaten?"]),  # two questions
+    ("Why did Kaikeyi demand Rama's exile when she had first been pleased?", ["Kaikeyi had first been pleased"]),  # what was so before
+    ("Why did King Dasaratha die?", []),  # one subject
+    ("What does Bharata bring back, and why?", []),  # a bare why is no search
+    ("who was with him and her", []),  # nobody named
+])
+def test_divide(question, parts):  # every case
+    assert divide(question) == parts  # as expected
+
+
+def test_names_leave_out_question_words_and_titles():  # who is asked about
+    assert names("Why did King Dasaratha send Rama away? Rama left.") == ["Dasaratha", "Rama"]  # each once

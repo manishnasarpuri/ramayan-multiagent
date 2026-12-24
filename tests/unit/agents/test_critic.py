@@ -1,0 +1,32 @@
+"""The critic: the right speaker, and nothing touched without proof."""
+import pytest  # many cases
+
+from ramayana_rag.agents.critic import CriticAgent  # unit under test
+
+BOOK = {"Ayodhya 1": 'Then Rama said to Lakshmana : " Woe unto me, I must\nleave thee.\n\n" Give up thine anger."\n\nThe king spoke : " I am old."', "Ayodhya 2": 'Rama addressed Lakshmana, saying : " Give up thine anger."'}  # two invented chapters
+
+
+@pytest.mark.parametrize("text", [  # nothing to correct
+    'Rama says, "Woe unto me" [Ayodhya 1:1].',  # right
+    'Lakshmana hears Rama say, "Woe unto me" [Ayodhya 1:1].',  # both are named
+    'The king says, "I am old" [Ayodhya 1:3].',  # the book gives no name
+    'The king felt "woe" [Ayodhya 1:1].',  # nobody is said to speak
+    'Sita says, "Never was this said" [Ayodhya 1:1].',  # not in the book; the checker's work
+    'Rama urges Lakshmana to be calm [Ayodhya 2:1].',  # the right way round
+    'Lakshmana urges Rama to be calm [Ayodhya 9:9].',  # an unknown place proves nothing
+    'Lakshmana urges Rama to be calm [Ayodhya 2:1][Ayodhya 1:3].',  # another source might say so
+    "",  # no text
+])
+def test_nothing_is_changed_without_proof(text):  # every case
+    assert CriticAgent(BOOK.get).review(text) == (text, [])  # word for word
+
+
+def test_a_wrong_speaker_is_corrected():  # over a line break and a paragraph
+    text, changes = CriticAgent(BOOK.get).review('What they feel: The king cried, "Woe unto me, I must leave thee" [Ayodhya 1:1]. He wept [Ayodhya 1:1].\n2. Sita said, "Give up thine anger" [Ayodhya 1:2].')  # two mistakes
+    assert text == 'What they feel: In the book, it is Rama who says: "Woe unto me, I must leave thee" [Ayodhya 1:1]. He wept [Ayodhya 1:1].\n1. In the book, it is Rama who says: "Give up thine anger" [Ayodhya 1:2].'  # heading, sources and the rest stay
+    assert len(changes) == 2 and "not by Dasaratha" in changes[0]  # the king of this book
+
+
+def test_turned_roles_are_taken_out_and_points_counted_again():  # code cannot write a new sentence
+    text, changes = CriticAgent(BOOK.get).review("1. Lakshmana urges Rama to be calm [Ayodhya 2:1].\n2. Rama leaves [Ayodhya 1:1].")  # the first is the wrong way round
+    assert text == "1. Rama leaves [Ayodhya 1:1]." and "Rama speaks to Lakshmana" in changes[0]  # one point is left

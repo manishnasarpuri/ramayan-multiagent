@@ -1,1 +1,163 @@
-# ramayan-multiagent
+# Ask the Ramayana: Multimodal
+
+The second version of the Ramayana app. It answers questions about the Valmiki Ramayana from Hari Prasad Shastri's translation, names the place in the book for every fact, and runs completely on your own computer.
+
+**New compared with the first version**
+
+- **Agents:** an orchestrator leads a team that searches, looks for gaps, feelings and teachings, writes, checks, corrects and speaks, partly at the same time
+- **Hierarchical search:** from chapters to sections to paragraphs, without the language model
+- **One call of the language model** for a new question, instead of three
+- **Thoughtful answers** that tell the story with its feelings, reasons and hard choices, close to our own life
+- **Pictures:** ask which scene a picture shows
+- **Voice:** speak a question, and have answers read aloud
+
+![The orchestrator and its agents](docs/diagrams/2-agents.svg)
+
+**What to expect.** An answer takes about a minute. The answers of this version have not been marked yet; check the sources when it matters. More in the [design](docs/design.md).
+
+## Before you start
+
+| You need | Details |
+|---|---|
+| **A Mac with an Apple chip** (M1 or newer) | Built and tested on an M5 Mac with macOS 26. Windows and Linux have not been tried. |
+| **24 GB of memory** | That is what it was tested with. The app wants about 14 GB free when it starts. With 16 GB it has not been tried and may be very slow. |
+| **About 15 GB of free disk space** | Models about 10.5 GB, Python packages about 2 GB, the text and its index about 100 MB. |
+| **Internet, for the setup only** | About 12 GB is downloaded once. Afterwards the app works offline. |
+| **Python 3.11** | Other versions have not been tried. |
+| **[Ollama](https://ollama.com)** | Runs the language model on your computer. Tested with version 0.40. |
+| **Git** | To get the code. |
+
+**Is something missing?** With [Homebrew](https://brew.sh) you can install the last three in the Terminal:
+
+    brew install python@3.11 git ollama
+    brew services start ollama
+
+If you install Ollama from its website instead, open the Ollama app once so that it is running.
+
+## Set it up
+
+Do these steps once. Open the **Terminal** app (press Cmd+Space, type *Terminal*, press Return), copy one line at a time, paste it and press Return. Wait until a line is finished before the next one.
+
+Steps 1 to 5 are mostly downloading, about 9 GB.
+
+**1. Get the code**
+
+    git clone https://github.com/manishnasarpuri/ramayan-multiagent.git
+    cd ramayan-multiagent
+
+The repository is private at the moment, so the owner has to give you access first.
+
+**2. Install the Python packages**
+
+    python3.11 -m venv .venv
+    .venv/bin/pip install -r requirements.txt
+    .venv/bin/pip install -e .
+
+**3. Download the language model** (7.2 GB)
+
+    ollama pull gemma4:12b-it-qat
+
+**4. Download the book and make it searchable**
+
+    .venv/bin/python -m ramayana_rag build
+
+This also downloads the first search model (1.1 GB). Making the index took about 3 minutes on the test Mac, without the downloads.
+
+**5. Check the setup**
+
+    .venv/bin/python -m ramayana_rag doctor
+
+Every line should say `OK`. If only `memory` fails, close other programs and try again.
+
+You can use the app now. One more step makes the answers better:
+
+**6. Write the chapter notes** (recommended, runs by itself for hours)
+
+    .venv/bin/python -m ramayana_rag notes
+
+The language model writes short notes about each of the 647 chapters. The search uses them on its upper level, so this version needs them.
+
+- It took about 3½ hours on the test Mac. Keep a laptop plugged in and awake.
+- You can stop with Ctrl+C and continue later with the same command. You can also use the app meanwhile, in a second Terminal window.
+- When it is finished, stop the app and start it again. Until then the app works without the notes, and the Quick answer switch stays grey.
+
+**7. Download the storyteller's voice** (optional, 2.3 GB, only for Macs with an Apple chip)
+
+    .venv/bin/hf download mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit --local-dir data/models/storyteller
+
+Without it, the voice of the Mac reads the answers.
+
+## Use it
+
+In the Terminal, inside the project folder:
+
+    .venv/bin/python -m ramayana_rag page
+
+Then open **http://localhost:8503** in your browser. The first start takes longer, because the second search model (2.1 GB) is downloaded; later starts take about 15 seconds. To stop the app, press Ctrl+C in the Terminal.
+
+The Terminal then explains what the app does with every question: how it was understood, what every agent did, which chapters were found and read, and how long each step took.
+
+**With VS Code:** open the project folder and press Cmd+Shift+B. This starts the app in the VS Code terminal.
+
+- Type a question, or click one on the map or under a character.
+- Use full names in the first question. After that, "he", "she" and "that" are understood.
+- **Limit to a book** in the sidebar searches only one of the seven books.
+- "How I answered" under an answer shows how long each step took.
+- **Your questions** in the sidebar lists everything you asked; click one to see its answer. **Back to the journey** above the chat leads to the start page.
+- While an answer is being written the other buttons are locked. **Stop** gives it up.
+- **Thoughtful answer** is switched on at first: a story with its feelings, reasons and hard choices. "What stays with us" is an interpretation. Switch it off for a plain list of facts.
+- **A picture:** click the plus sign in the question box, or drop a PNG or JPEG there.
+- **Speak:** click the microphone in the question box, speak, click the tick. Correct a name if needed, then click **Ask**. The browser asks once whether it may use the microphone. Needs macOS 26 with Indian English speech recognition.
+- **Listen** below an answer reads it aloud with feeling, by a storyteller's voice if step 7 was done, otherwise by the voice of the Mac; the switch **Read answers aloud** does it for every new answer.
+- **Quick answer** in the sidebar reads the notes instead of the full text. Use it for the main story; for exact numbers and less known names, leave it off.
+- Conversations are not saved. They are gone when you reload the page or stop the app.
+
+## If something goes wrong
+
+| What you see | What to do |
+|---|---|
+| "The model server is not reachable" | Start Ollama: open its app, or run `brew services start ollama`. |
+| "The search index has not been built" | Run step 4. |
+| An answer is wrong or incomplete | Look in `data/logs/questions.log`: was the right chapter found, chosen and read? If not, ask again with the full names or limit the question to a book. |
+| "The app's engine is not reachable" | Wait half a minute after starting, longer the first time, then reload the page. |
+| `doctor` says a model is missing | Run step 3. |
+| Answers take much longer than a minute | Close other programs, above all ones that use much memory. Stop the notes command if it is running. |
+| The Mac is slow while you build the index again | Stop the app first and free the language model's memory with `ollama stop gemma4:12b-it-qat`. It is loaded again with the next question. |
+| "Unauthenticated requests to the HF Hub" in the Terminal | Nothing to do. This warning is harmless. |
+| "No such file or directory: .venv/bin/python" | Go to the project folder first: `cd "/path/to/Ramayana Multimodal RAG"`. |
+| The page does not open | Another program may use port 8503 or 8001. Stop it and start the app again. |
+
+## Your data
+
+The language model and the search models run on your computer, and the page can only be opened from it. Your questions are not sent to any online service.
+
+The app keeps a report on every question in `data/logs/questions.log`, with the question itself but not the answer. It holds at most about 4 MB; the oldest reports are dropped. To switch it off, start the app with `RAG_QUESTION_LOG=off` in front of the command. You can delete the file at any time while the app is stopped.
+
+## About the text
+
+The build step downloads the translation from archive.org to `data/ramayana/`. The text is not part of this repository, because the archive page does not show a licence; please keep your copy private. Citations such as `Kishkindha 16:14` mean book, chapter and paragraph, with Shastri's own chapter numbers.
+
+## For developers
+
+- **[Design](docs/design.md):** the agents, the search, results and weaknesses
+- **Overview on one page:** `docs/architecture-overview.html`
+
+| Command | What it does |
+|---|---|
+| `python -m ramayana_rag build` | downloads the text and builds the index |
+| `python -m ramayana_rag notes` | writes the chapter notes for the search and for quick answers |
+| `python -m ramayana_rag page` | starts the page and the engine |
+| `python -m ramayana_rag serve` | starts only the engine, on port 8001 |
+| `python -m ramayana_rag doctor` | checks the setup |
+| `python -m pytest` | runs the automatic tests, without models |
+| `python eval/run_eval.py` | asks the test questions with the real models; needs `data/eval/`, which is not in the repository |
+
+Run them with `.venv/bin/python`.
+
+| Job | Model | Change it with |
+|---|---|---|
+| Answering | `gemma4:12b-it-qat` | `RAG_MODEL` |
+| Search by meaning | `Qwen/Qwen3-Embedding-0.6B` | `RAG_EMBED_MODEL`, then build again |
+| Putting results in order | `BAAI/bge-reranker-v2-m3` | `RAG_RERANK_MODEL` |
+
+The other settings are in `src/ramayana_rag/config/settings.py`.

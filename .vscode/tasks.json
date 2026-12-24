@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start the Ramayana Multimodal app",
+      "detail": "Opens the app at http://localhost:8503 and explains every question here. Stop it with Ctrl+C.",
+      "type": "shell",
+      "command": ".venv/bin/python -m ramayana_rag page",
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated", "focus": true, "clear": true },
+      "runOptions": { "instanceLimit": 1 },
+      "problemMatcher": []
+    },
+    {
+      "label": "Watch the question log",
+      "detail": "Shows what the app does with each question, also when it was started somewhere else.",
+      "type": "shell",
+      "command": "tail -n 60 -F data/logs/questions.log",
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Run the automatic tests",
+      "type": "shell",
+      "command": ".venv/bin/python -m pytest -q",
+      "group": "test",
+      "presentation": { "reveal": "always", "panel": "dedicated" },
+      "problemMatcher": []
+    }
+  ]
+}

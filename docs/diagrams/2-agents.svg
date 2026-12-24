@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1340 560" font-family="Avenir Next, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Speak, type or show a picture. Coverage, Feeling and Wisdom work at the same time, and so do Writer, Checker, Critic and Speaker. Only the yellow ones use the language model.">
+<defs><marker id="2-agents-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B7680"/></marker></defs>
+<rect width="1340" height="560" rx="14" fill="#FFFFFF"/>
+<text x="28" y="40" font-size="22" fill="#12303A" font-weight="700" text-anchor="start">2. The orchestrator and its agents</text>
+<text x="28" y="64" font-size="14" fill="#46626B" font-weight="400" text-anchor="start">Speak, type or show a picture. Coverage, Feeling and Wisdom work at the same time, and so do Writer, Checker, Critic and Speaker. Only the yellow ones use the language model.</text>
+<path d="M158 168L202 168" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M158 380L202 380" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M362 168L396 168" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M158 274L396 274" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M362 380L396 380" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M410 274L448 274" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M624 274L658 274" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M672 172L710 172" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M886 172L924 172" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M672 274L710 274" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M886 274L924 274" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M672 376L710 376" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M886 376L924 376" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M938 274L976 274" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M1126 274L1153 274L1153 180L1180 180" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M1246 230L1246 256" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M1246 332L1246 346" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<path d="M798 130L798 98L536 98L536 212" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)"/>
+<text x="667" y="88" font-size="13" fill="#46626B" font-weight="600" text-anchor="middle">somebody is missing: look again, once</text>
+<path d="M536 336L536 456" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)" marker-start="url(#2-agents-tip)" />
+<path d="M798 418L798 456" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)" marker-start="url(#2-agents-tip)" />
+<path d="M1051 336L1051 456" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#2-agents-tip)" marker-start="url(#2-agents-tip)" />
+<rect x="28" y="130" width="130" height="76" rx="10" fill="#FFFFFF" stroke="#B9CBC9" stroke-width="1.8"/>
+<text x="93" y="164.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Speak</text>
+<text x="93" y="184.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">microphone</text>
+<rect x="28" y="236" width="130" height="76" rx="10" fill="#FFFFFF" stroke="#B9CBC9" stroke-width="1.8"/>
+<text x="93" y="270.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Type</text>
+<text x="93" y="290.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">a question</text>
+<rect x="28" y="342" width="130" height="76" rx="10" fill="#FFFFFF" stroke="#B9CBC9" stroke-width="1.8"/>
+<text x="93" y="376.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Show</text>
+<text x="93" y="396.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">a picture</text>
+<rect x="202" y="130" width="160" height="76" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="282" y="155.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Mac hears</text>
+<text x="282" y="175.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">speech to text; names</text>
+<text x="282" y="193.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">corrected by sound</text>
+<rect x="202" y="342" width="160" height="76" rx="10" fill="#FCE9C4" stroke="#D98A12" stroke-width="1.8"/>
+<text x="282" y="367.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Picture agent</text>
+<text x="282" y="387.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">who is in it, and</text>
+<text x="282" y="405.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">which scene it is</text>
+<rect x="396" y="130" width="14" height="288" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="403" y="279.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle"></text>
+<rect x="448" y="212" width="176" height="124" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="536" y="243.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Research agent</text>
+<text x="536" y="263.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">one search for each side</text>
+<text x="536" y="281.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">of the question, in</text>
+<text x="536" y="299.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">parallel: chapters,</text>
+<text x="536" y="317.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">sections, paragraphs</text>
+<rect x="658" y="130" width="14" height="288" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="665" y="279.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle"></text>
+<rect x="710" y="130" width="176" height="84" rx="10" fill="#F9E3DD" stroke="#C8452D" stroke-width="1.8"/>
+<text x="798" y="159.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Coverage agent</text>
+<text x="798" y="179.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">Is everybody in the</text>
+<text x="798" y="197.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">question there?</text>
+<rect x="710" y="232" width="176" height="84" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="798" y="261.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Feeling agent</text>
+<text x="798" y="281.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">marks grief, love,</text>
+<text x="798" y="299.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">anger, joy, fear</text>
+<rect x="710" y="334" width="176" height="84" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="798" y="363.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Wisdom agent</text>
+<text x="798" y="383.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">marks where the book</text>
+<text x="798" y="401.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">itself teaches</text>
+<rect x="924" y="130" width="14" height="288" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="931" y="279.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle"></text>
+<rect x="976" y="212" width="150" height="124" rx="10" fill="#FCE9C4" stroke="#D98A12" stroke-width="1.8"/>
+<text x="1051" y="243.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Writer</text>
+<text x="1051" y="263.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">one call: story,</text>
+<text x="1051" y="281.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">feelings, choices,</text>
+<text x="1051" y="299.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">reasons, or</text>
+<text x="1051" y="317.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">plain facts</text>
+<rect x="1180" y="130" width="132" height="100" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="1246" y="158.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Checker</text>
+<text x="1246" y="178.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">Is every source</text>
+<text x="1246" y="196.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">and quotation</text>
+<text x="1246" y="214.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">in the book?</text>
+<rect x="1180" y="256" width="132" height="76" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="1246" y="281.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Critic</text>
+<text x="1246" y="301.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">Does the right</text>
+<text x="1246" y="319.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">person say it?</text>
+<rect x="1180" y="346" width="132" height="72" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="1246" y="369.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Speaker</text>
+<text x="1246" y="389.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">reads it aloud,</text>
+<text x="1246" y="407.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">part by part</text>
+<rect x="448" y="456" width="864" height="56" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="880" y="480.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Orchestrator, with the shared board</text>
+<text x="880" y="500.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">decides who works next; every agent reads from the board and leaves its result there</text>
+<rect x="28" y="528" width="16" height="16" rx="4" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.5"/>
+<text x="51" y="541" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Program code</text>
+<rect x="168.39999999999998" y="528" width="16" height="16" rx="4" fill="#FCE9C4" stroke="#D98A12" stroke-width="1.5"/>
+<text x="191.4" y="541" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Gemma, the language model (gemma4:12b-it-qat)</text>
+<rect x="529.4100000000001" y="528" width="16" height="16" rx="4" fill="#F9E3DD" stroke="#C8452D" stroke-width="1.5"/>
+<text x="552.41" y="541" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Decision</text>
+</svg>
