@@ -241,9 +241,9 @@ def test_people_and_next_questions_follow_an_answer(page):  # reading on
 def test_thoughtful_answers_show_their_parts(page, monkeypatch):  # the switch and the look
     app, asked = page  # page and record
     app.toggle(key="thoughtful").set_value(True).run()  # switch it on
-    monkeypatch.setitem(FINAL, "text", "Short answer: He left [Ayodhya 12:4].\nWhat stays with us: Duty can hurt.")  # two parts
+    monkeypatch.setitem(FINAL, "text", "1. He left [Ayodhya 12:4].\nThe story: Sita wept [Ayodhya 12:4].\nWhat stays with us: Duty can hurt.")  # a fact and two parts
     app.chat_input[0].set_value("Why did Rama leave?").run()  # ask
-    assert not app.exception and asked[0][4] is True and "Short answer" in said(app) and "an interpretation, not a fact" in said(app)  # asked for, and the opinion is marked
+    assert not app.exception and asked[0][4] is True and "The story" in said(app) and "an interpretation, not a fact" in said(app)  # asked for, and the opinion is marked
 
 
 def test_a_picture_is_sent_and_what_is_seen_is_shown(page, monkeypatch):  # without words
@@ -278,14 +278,14 @@ def test_the_page_waits_for_the_engine(monkeypatch):  # opened right after the s
 def test_the_storyteller_reads_goes_on_and_stops(page, monkeypatch):  # Listen with the voice model
     app, _ = page  # page only
     orders = []  # what the storyteller was given
-    monkeypatch.setitem(FINAL, "text", "Short answer: He left [Ayodhya 12:4].\nWhat they feel: Sita wept [Ayodhya 12:4].")  # two parts
+    monkeypatch.setitem(FINAL, "text", "1. He left [Ayodhya 12:4].\nThe story: Sita wept [Ayodhya 12:4].")  # a fact and a part
     monkeypatch.setattr(Storyteller, "ready", lambda self: True)  # the model is there
     monkeypatch.setattr(Storyteller, "tell", lambda self, parts: orders.append(parts) or (sound for sound in [b"", *(b"sound" for _ in parts)]))  # a sign of life, then every part
     app.chat_input[0].set_value("Why did Rama leave?").run()  # ask
     next(b for b in app.button if (b.key or "").startswith("listen-")).click().run()  # listen
     time.sleep(.2)  # it works in the background
     app.run()  # the page looks in
-    assert not app.exception and len(orders) == 1 and [text for text, _ in orders[0]] == ["Short answer. He left.", "What they feel. Sita wept."] and "sorrow" in orders[0][1][1]  # both parts, the second one sad
+    assert not app.exception and len(orders) == 1 and [text for text, _ in orders[0]] == ["He left.", "The story. Sita wept."] and "sorrow" in orders[0][1][1]  # both parts, the second one sad
     assert app.session_state["telling"]["told"] == 2 and any("is reading" in c.value for c in app.caption)  # the browser has both
     app.run()  # something else was clicked
     assert len(orders) == 1  # nothing is made twice

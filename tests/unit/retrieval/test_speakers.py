@@ -24,5 +24,10 @@ def test_a_speech_goes_on_over_paragraphs_until_it_is_closed():  # long speeches
     assert [speaker_at(chapter, chapter.index(word)) for word in ("Then", "leave", "return", "wept", "home")] == ["", "rama", "rama", "", ""]  # only inside
 
 
+def test_a_repeated_speech_ends_before_the_speech_around_it():  # Rama tells what a sage once said
+    chapter = 'Then Rama said to Lakshmana : " Hear this.\n\n" Agastya, addressing the titan, said : \u2014\n\n" \' Thou art wholly consumed by me.\'\n\n" I shall slay that deer." He left.'  # built like the chapter of the golden deer
+    assert [speaker_at(chapter, chapter.index(word)) for word in ("Hear", "Thou", "I shall", "He left")] == ["rama", "agastya", "", ""]  # who goes on is left open, so nobody is named wrongly
+
+
 def test_people_have_one_spelling():  # epithets count too
     assert people_in("Raghava and Ramachandra met Vibhishana, the friend of Rama, in Lanka") == ["rama", "bibishana"]  # each once, and no places

@@ -144,9 +144,9 @@ def agents() -> Picture:  # for the first minute of an explanation
     p.arrow((624, 274), (658, 274))  # paragraphs
     for y in (172, 274, 376):  # all three
         p.arrow((672, y), (710, y)); p.arrow((886, y), (924, y))  # in and out
-    p.box("write", 976, 212, 150, 124, "Writer", ("one call: story,", "feelings, choices,", "reasons, or", "plain facts"), "gemma")  # the main call
+    p.box("write", 976, 212, 150, 124, "Writer", ("one call: facts,", "then a story made", "of them; or the", "facts alone"), "gemma")  # the main call
     p.arrow((938, 274), (976, 274))  # everything it needs
-    p.box("check", 1180, 130, 132, 100, "Checker", ("Is every source", "and quotation", "in the book?"), "code")  # every finished part
+    p.box("check", 1180, 130, 132, 100, "Checker", ("Quotes from the", "book? Story from", "the facts?"), "code")  # every finished part
     p.box("who", 1180, 256, 132, 76, "Critic", ("Does the right", "person say it?"), "code")  # speakers
     p.box("say", 1180, 346, 132, 72, "Speaker", ("reads it aloud,", "part by part"), "code")  # for the ears
     p.arrow((1126, 274), (1153, 274), (1153, 180), (1180, 180))  # part by part

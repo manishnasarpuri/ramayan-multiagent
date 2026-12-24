@@ -1,14 +1,13 @@
-pytest
-pydantic
-httpx
-fastapi
-uvicorn
-streamlit
-chromadb
-sentence-transformers
-rank-bm25
-tiktoken
-deepeval
-sentry-sdk<3
-numpy
-mlx-audio; sys_platform == "darwin" and platform_machine == "arm64"
+# The exact versions this app was tested with. constraints.txt fixes the packages that these bring along.
+-c constraints.txt
+pytest==9.2.0
+pydantic==2.14.4
+httpx==0.29.0
+fastapi==0.168.3
+uvicorn==0.58.0
+streamlit==1.69.0
+chromadb==1.5.9
+sentence-transformers==6.3.0
+rank-bm25==0.2.2
+numpy==2.4.6
+mlx-audio==0.6.13; sys_platform == "darwin" and platform_machine == "arm64"

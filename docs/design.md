@@ -4,7 +4,7 @@ First written 2026-12-24 · Manish
 
 A second version of the Ramayana app, built from the first one (`ramayan-rag-system`), which stays as it is. New here: a hierarchical search, a team of agents with an orchestrator, questions with a picture or by voice, answers read aloud, and thoughtful answers.
 
-**Status:** built and tried on one Mac. The answers have **not** been marked against the first app yet, so it is not known whether they are better.
+**Status:** built and tried on one Mac. Its answers were marked on a sample of 24 questions (see Thoughtful answers), but not yet against the first app.
 
 ## Why a second version
 
@@ -67,8 +67,8 @@ This is a decision, not an accident: one call of the language model for a new qu
 | **Coverage agent** | checks whether every name in the question appears in the paragraphs | no | `agents/coverage.py` |
 | **Feeling agent** | marks up to 8 paragraphs in which the book itself shows grief, anger, love, joy, fear, regret or courage, so that the writer need not invent feelings | no | `agents/feeling.py` |
 | **Wisdom agent** | marks up to 5 paragraphs in which the book itself teaches something in general words, such as "truth is verily the kingdom", so that the thoughts rest on the book | no | `agents/wisdom.py` |
-| **Writer** | writes a thoughtful answer, or plain points; is told every side of the question | 1 call | `agents/writer.py` |
-| **Checker** | removes invented sources and quotations, feelings for which the cited paragraph gives no sign, and parts without a source | no | `agents/checker.py` |
+| **Writer** | writes the facts and then a story made of them, or the facts alone; is told every side of the question | 1 call | `agents/writer.py` |
+| **Checker** | removes invented sources and quotations, feelings for which the cited paragraph gives no sign, parts without a source, and sentences of the story that rest on no fact | no | `agents/checker.py` |
 | **Critic** | finds out from the book who speaks, and corrects a quotation given to the wrong person; takes out a sentence that turns speaker and listener around | no | `agents/critic.py`, `retrieval/speakers.py` |
 
 The agents do not talk to each other. Each leaves its result on a shared board (`agents/board.py`).
@@ -106,13 +106,27 @@ The settings were chosen on these questions, so new questions may give a lower n
 
 ## Thoughtful answers
 
-The usual way in this app; a switch in the sidebar gives plain facts instead. The writer answers in up to seven parts: short answer, what happens, what they feel, the hard choice, the deeper reason, what stays with us (one thing from the book, then a small scene from life today) and a question for the reader. It is asked to tell what people do, say and feel, and not what it stands for; one example in the instructions shows the difference, which helped more than a list of rules. The parts from the story need sources. "What stays with us" is marked on the page as an interpretation. A part is left out when the book tells nothing for it.
+The usual way in this app; a switch in the sidebar gives the facts alone. Gemma writes both in one call:
+
+1. **The facts:** up to 8 numbered points, each with its source, asked for with exactly the same words as a plain list.
+2. **The story, made of these facts:** "The story", "The deeper reason", "What stays with us" (a small scene from life today, marked on the page as an interpretation) and "A question for you".
+
+**The checker enforces the order:** a sentence of the story is taken out when it rests only on paragraphs that no fact uses, because it may tell of another event. When the passages do not hold the answer, Gemma is stopped after saying so, and nothing else is shown.
+
+**Why facts first.** Until 2026-12-24 a thoughtful answer had up to seven told parts and no list. A review found too many mistakes in them, so four forms were compared on 24 test questions drawn at random: 20 with an answer in the book and 4 without. Marked strictly by one reader, not blind:
+
+| | Complete, of 20 | With a wrong statement, of 20 | Said plainly "not in the book", of 4 |
+|---|---|---|---|
+| Told parts only (before) | 11 | 11 | 1 |
+| Facts first, with instructions of their own | 12 | not counted for all | 4 |
+| **Facts first, in the words of the plain list (now)** | **15** | **4** | **4** |
+| Plain list alone | 17 | 4 | 4 |
+
+The sample is small, and 12 of the 24 questions were known while the instructions were being written. The price: the story now stays close to the facts and sounds less free than before.
 
 **The wisdom agent** knows a teaching by its wording ("he who ...", "a son must ...", "grief destroys ...") and finds 405 such paragraphs among 10,085. In a sample of 24, about 15 were real teachings, so its marks are only a hint for the writer.
 
-**Checked by hand on 2026-12-24, two questions:** Kaikeyi's change of mind now has her first joy, Manthara's influence and the two boons, but two details are wrong: the nurse told Manthara, not Kaikeyi, and the quotation "Woe unto me" is spoken by Rama, not by the king. The answer on Sita and Lakshmana does not use the chapter in which Lakshmana asks to come along (Ayodhya 31), so it is incomplete.
-
-**The critic, tested on 249 saved answers:** no wrong correction. It found both known mistakes of this kind: "Woe unto me" given to the king instead of Rama, and Rama's words to Lakshmana turned around. In a sample of 24 speakers recognised in the book, all were right. **Its limit:** the book names the speaker plainly for about 40% of its speeches (921 of 2,301), and for 10 of the 22 spoken quotations in the saved answers. It stays silent on the rest.
+**The critic, tested on 249 saved answers:** no wrong correction there. Later one was found: Rama's words about the golden deer were given to Agastya, because Rama repeats a speech of Agastya just before (Aranya 43). There are 313 such repeated speeches in the book. The critic now stays silent after one of them; in a comparison over all 10,085 paragraphs it became silent in 126 and names nobody new. It found both known mistakes of this kind: "Woe unto me" given to the king instead of Rama, and Rama's words to Lakshmana turned around. In a sample of 24 speakers recognised in the book, all were right. **Its limit:** the book names the speaker plainly for about 40% of its speeches (921 of 2,301), and for 10 of the 22 spoken quotations in the saved answers. It stays silent on the rest.
 
 ## Pictures and sound
 
@@ -138,6 +152,7 @@ The usual way in this app; a switch in the sidebar gives plain facts instead. Th
 
 ## Next
 
-- [ ] Mark the answers strictly against the first app, on the 85 questions and on new ones.
+- [ ] Mark the answers strictly against the first app, on all test questions and by somebody else or blind.
+- [ ] A warmer story that still keeps to the facts.
 - [ ] Try real paintings.
 - [ ] Permission to use the translation, before anybody else gets the app.

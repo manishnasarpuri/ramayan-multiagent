@@ -11,6 +11,7 @@ BOOK = {"Ayodhya 1": 'Then Rama said to Lakshmana : " Woe unto me, I must\nleave
     'Lakshmana hears Rama say, "Woe unto me" [Ayodhya 1:1].',  # both are named
     'The king says, "I am old" [Ayodhya 1:3].',  # the book gives no name
     'The king felt "woe" [Ayodhya 1:1].',  # nobody is said to speak
+    'The king calls it "woe unto me" [Ayodhya 1:1].',  # too short for a sentence of its own
     'Sita says, "Never was this said" [Ayodhya 1:1].',  # not in the book; the checker's work
     'Rama urges Lakshmana to be calm [Ayodhya 2:1].',  # the right way round
     'Lakshmana urges Rama to be calm [Ayodhya 9:9].',  # an unknown place proves nothing

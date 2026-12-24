@@ -8,7 +8,7 @@ from typing import Generator, Iterator  # return types of the line-by-line metho
 
 from ramayana_rag.domain.protocols import ChatModel  # the interface this class depends on
 from ramayana_rag.reasoning.citations import name_numbers  # turns passage numbers into places in the book
-from ramayana_rag.reasoning.prompts import MOST_POINTS, REFUSAL_SENTENCE, answer_messages, points_messages  # prompt text lives in prompts.py
+from ramayana_rag.reasoning.prompts import MOST_POINTS, REFUSAL_SENTENCE, THOUGHTFUL_PARTS, answer_messages, points_messages  # prompt text lives in prompts.py
 
 
 START_AGAIN = None  # yielded when the lines so far do not count
@@ -19,6 +19,11 @@ _SOURCE = re.compile(r"[\[\u3010][^\]\u3011]*[\]\u3011]")  # numbers of passages
 def _words(line: str) -> str:  # for comparing points
     """Return the words of a point without its number, sources, capitals and punctuation."""
     return " ".join(re.findall(r"\w+", _SOURCE.sub("", _ITEM.sub("", line, count=1)).lower()))  # only what is said
+
+
+def _refuses(line: str) -> bool:  # is this a refusal
+    """Return True when a line says, perhaps under a heading, that the text does not cover the question, and cites nothing."""
+    return _words(REFUSAL_SENTENCE) in _words(line) and not _SOURCE.search(line)  # the wording asked for in the prompt
 
 
 class Answerer:  # one job: writing answers
@@ -50,25 +55,46 @@ class Answerer:  # one job: writing answers
     def _points(self, question: str, hits, thoughtful: bool, feelings=(), sides=(), teachings=()) -> Iterator[str | None]:  # the points while they are written
         """Yield each point; when the model starts to repeat itself, drop that try and write once more with the steadier model."""
         messages = points_messages(question, hits, thoughtful, feelings, sides, teachings)  # the same for both tries, so the passages are read only once
-        stuck = yield from self._try(self._chat, messages, hits)  # the usual way
+        stuck = yield from self._try(self._chat, messages, hits, thoughtful)  # the usual way
         if stuck and self._steadier is not None:  # what was written before the repeats is often wrong too
             yield START_AGAIN  # the lines so far do not count
-            yield from self._try(self._steadier, messages, hits)  # a repeat is still left out here
+            yield from self._try(self._steadier, messages, hits, thoughtful)  # a repeat is still left out here
 
-    def _try(self, chat: ChatModel, messages: list[dict], hits) -> Generator[str, None, bool]:  # one reply of the model
-        """Yield each finished point once, stop the model after the most points allowed, and return True when it repeated a point."""
+    def _try(self, chat: ChatModel, messages: list[dict], hits, thoughtful: bool = False) -> Generator[str, None, bool]:  # one reply of the model
+        """Yield each finished point once, stop the model after the most points allowed or a refusal, and return True when it repeated a point."""
         waiting, written, seen = "", 0, set()  # text of the line being written, points finished, and their words
+        heading = ""  # a heading that stands on a line of its own
+        held: list[str] = []  # lines before the first point, such as "A complete answer needs these points:"
         with closing(chat.stream("generator", messages)) as pieces:  # closing it stops the model
             for piece in pieces:  # a few letters at a time
                 *finished, waiting = (waiting + piece).split("\n")  # whole lines and the start of the next
                 for line in filter(str.strip, finished):  # usually none or one; blank lines say nothing
+                    if line.strip(" *#:") in THOUGHTFUL_PARTS:  # its text comes on the next line
+                        heading = line.strip(" *#:") + ": "  # keep it for then
+                        continue  # nothing to show yet
+                    line, heading = heading + line.strip(), ""  # one line for each part
+                    if not seen and _refuses(line):  # the passages do not hold the answer
+                        yield REFUSAL_SENTENCE  # this and nothing else
+                        return False  # stop the model, which would tell something else instead
+                    if not seen and not _ITEM.match(line) and not _SOURCE.search(line):  # it says nothing about the book
+                        held.append(line.strip())  # shown only when no point follows
+                        continue  # wait for the first point
+                    if _ITEM.match(line) and written == MOST_POINTS:  # a thoughtful answer goes on after the points
+                        continue  # one point too many
                     if _words(line) in seen:  # said before, so the rest would be the same again
                         return True  # stop the model
                     seen.add(_words(line))  # remember it
                     yield name_numbers(line.strip(), hits)  # with places in the book
                     written += bool(_ITEM.match(line))  # count points, not headings
-                    if written == MOST_POINTS:  # the most important come first
+                    if written == MOST_POINTS and not thoughtful:  # the most important come first
                         return False  # the rest is not worth the wait
-        if waiting.strip() and _words(waiting) not in seen:  # the last line has no line break after it
+        waiting = heading + waiting.strip() if waiting.strip() else ""  # the last part may have its heading before it
+        if not seen and _refuses(waiting):  # the whole reply is a refusal
+            yield REFUSAL_SENTENCE  # in the usual words
+        elif waiting.strip() and _words(waiting) not in seen and not (_ITEM.match(waiting) and written == MOST_POINTS):  # the last line has no line break after it
+            if not seen and not _ITEM.match(waiting) and not _SOURCE.search(waiting):  # no point came at all
+                yield from held  # then these lines are the reply
             yield name_numbers(waiting.strip(), hits)  # finish with it
+        elif not seen:  # nothing but such lines
+            yield from held  # better than nothing
         return False  # nothing was repeated

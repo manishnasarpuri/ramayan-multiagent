@@ -24,7 +24,7 @@ SHARED_SYSTEM = (  # the same for both writing steps, so the server can reuse wh
 MOST_POINTS = 8  # asked for in the prompt and enforced by the answerer
 
 POINTS_TASK = (  # first step: what a complete answer needs
-    "Read the passages and list the points a complete answer to the question needs, before anyone writes the answer. "  # plan before writing
+    "Read the passages and answer the question as a list of points. Start with the first point at once, without any sentence before it. "  # no introduction
     "Go through each person, event and reason the question asks about. For each, note what they do or say, what caused it, "  # coverage
     "what they argue and how it ends, whenever the passages say so. "  # causes, arguments and outcomes are what short answers leave out
     "Use only the passages, leave out what does not bear on the question, and put the most important first. "  # grounding and order
@@ -33,27 +33,23 @@ POINTS_TASK = (  # first step: what a complete answer needs
     f"If the passages do not contain the answer, reply with exactly: {REFUSAL_SENTENCE}"  # refusal wording
 )
 
-THOUGHTFUL_PARTS = ("Short answer", "What happens", "What they feel", "The hard choice", "The deeper reason", "What stays with us", "A question for you")  # headings of a thoughtful answer; the page knows them too
+THOUGHTFUL_PARTS = ("The story", "The deeper reason", "What stays with us", "A question for you")  # headings that follow the facts of a thoughtful answer; the page knows them too
 INTERPRETATIONS = ("What stays with us",)  # parts that are an opinion, not a fact from the book
 
-THOUGHTFUL_TASK = (  # one call as well, but it tells instead of listing
-    "Tell the answer like someone who has loved this story since childhood and tells it to a friend in the evening: warm, simple, and close to the people. "  # voice
+THOUGHTFUL_TASK = (  # one call as well: first the facts, then a story made of them
+    f"{POINTS_TASK}\n"  # the facts, with the same words as for a plain list, because these gave the most complete answers
+    "After the points, tell a friend the story behind them in the evening, warm and simple, like someone who has loved it since childhood. "  # voice
+    "Use only the numbered points and their passages; bring in no other event and no other quotation. "  # nothing new after the facts
+    "Before you write who promised, asked, did, felt or said something, check it in the passage: the words before a speech, such as \"Rama addressed Lakshmana, saying\", name the speaker and the listener. What somebody wishes or orders has not happened yet. "  # the usual mistakes
     "Tell what people do, say and feel, not what it stands for. "  # shown, not explained
     "Not like this: \"Her grief demonstrates the painful consequences of separation.\" Like this: \"She cooks for two, and only when she sets down the second plate does she remember that he is gone.\" "  # an example says more than rules; it is not from the book
-    "Never write \"This teaches us\", \"This shows\" or \"The book suggests\".\n"  # what made answers sound like a lesson
-    "Write these seven parts, each on one line of its own that starts with its heading and a colon, without bold letters or bullets:\n"  # shape
-    "Short answer: one or two sentences that answer the question directly.\n"  # the point first
-    "What happens: four or five sentences that tell the story in its order, from the first moment the question asks about, with a detail from the passages that one can see or hear.\n"  # story
-    "What they feel: three or four sentences about one or two people: what hurts or gladdens them, what they do because of it, and how it changes. Let one of them speak in a short quotation of at most 12 words, copied word for word from the passage; always put it between double quotation marks.\n"  # heart
-    "The hard choice: two or three sentences on a moment in which the passages show a person torn between two things they hold dear, or warned before choosing: what they would lose on either side, what they choose, and who pays for it. Leave this part out when the passages show no such moment.\n"  # thought inside the story, never invented
-    "The deeper reason: two or three sentences on what lies behind it, such as an old promise, a curse, a fear or a threat, when the passages tell of one. Does each person act freely, or are they forced, threatened or deceived? When two people see it differently, let both be heard.\n"  # causes and views
-    "What stays with us: first one sentence on what a person in the passages does or says, with its passage. Then two or three sentences on one ordinary moment from life today, with a mother, a friend, a brother or someone at work, in which somebody feels the same; tell it as a small scene, as in the example above, but with your own idea. Then one honest thought, which may be uneasy or without a solution. No advice.\n"  # felt, not taught
+    "Never write \"This teaches us\", \"This shows\" or \"The book suggests\". "  # what made answers sound like a lesson
+    "Write these four parts, each on one line that starts with its heading and a colon and goes on with the text on the same line, without bold letters or bullets:\n"  # shape
+    "The story: four or five sentences about what happens to the people and what it does to them: what hurts or gladdens them, and what they do because of it. You may let one of them speak in a short quotation of at most 12 words, copied word for word and put between double quotation marks. End every sentence with the number of its passage.\n"  # heart
+    "The deeper reason: one or two sentences on what lies behind it, such as an old promise, a curse, a fear, or a choice between two things somebody holds dear. End every sentence with the number of its passage. Leave this part out when the points tell of nothing like that.\n"  # thought inside the story, never invented
+    "What stays with us: two or three sentences on one ordinary moment from life today, with a mother, a friend, a brother or someone at work, in which somebody feels the same; tell it as a small scene with your own idea, about other people and never about yourself. Then one honest thought, which may be uneasy or without a solution. No advice.\n"  # felt, not taught
     "A question for you: one simple, personal question that a friend might ask after this story.\n"  # something to think about
-    "End every sentence of the first five parts with the number of its passage in square brackets, such as [3]. "  # source for every fact
-    "Use only the passages for the story. Never invent a feeling, a motive or an event in it, and never give religious advice. "  # grounding
-    "Before you write who promised, asked, did or said something, check it in the passage: the words before a speech, such as \"Rama addressed Lakshmana, saying\", name the speaker and the listener. What somebody wishes or orders has not happened yet. "  # the usual mistakes
-    "Do not say the same thing in two parts, and leave out a middle part for which the passages tell nothing. "  # no padding
-    f"If the passages do not contain the answer, reply with exactly: {REFUSAL_SENTENCE}"  # refusal wording
+    "Never invent a feeling, a motive or an event, and never give religious advice."  # grounding
 )
 
 POINTS_RULE = (  # second step: how to use the list
@@ -111,8 +107,8 @@ def _writing_messages(question: str, hits, task: str) -> list[dict]:  # common s
 def points_messages(question: str, hits, thoughtful: bool = False, feelings=(), sides=(), teachings=()) -> list[dict]:  # first writing step
     """Build the prompt that lists the points a complete answer needs, or explains them thoughtfully."""
     marked = "; ".join(f"[{number}] {' and '.join(names)}" for number, names in feelings)  # found by the feeling agent
-    hint = f"\n\nPassages in which the book shows strong feelings, for the part \"What they feel\", when they bear on the question: {marked}." if marked else ""  # numbers as in the list of passages
-    taught = f"\n\nPassages in which the book itself teaches something, for the parts \"The deeper reason\" and \"What stays with us\", when they bear on the question: {', '.join(f'[{number}]' for number in teachings)}." if teachings else ""  # found by the wisdom agent
+    hint = f"\n\nPassages in which the book shows strong feelings, for the story, when they bear on the question: {marked}." if marked else ""  # numbers as in the list of passages
+    taught = f"\n\nPassages in which the book itself teaches something, for the part \"The deeper reason\", when they bear on the question: {', '.join(f'[{number}]' for number in teachings)}." if teachings else ""  # found by the wisdom agent
     both = f"\n\nThe question has several sides. Say something about each of them, with its passage, unless the passages are silent on it: {'; '.join(sides)}." if sides else ""  # found by the research agent
     return _writing_messages(question, hits, THOUGHTFUL_TASK + both + hint + taught if thoughtful else POINTS_TASK + both)  # passages, question, task
 

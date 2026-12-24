@@ -20,6 +20,9 @@ _PRONOUN = re.compile(r"\b(?P<who>he|she)\s+(?:\w+\s+){0,3}$", re.IGNORECASE)  #
 _OPENING = re.compile(r"^(?:Then|Thereupon|Thereat|Now|Meanwhile|Meantime|And|But)?,?\s*(?:the\s+)?(?:\w+\s+){0,2}?(?:Shri\s+|King\s+|Queen\s+|Prince\s+|Princess\s+)?(?P<name>[A-Z][a-z]+)(?:,|\s+(?!and\b|or\b))")  # a sentence that begins with its subject
 _CLOSED = re.compile(r"(?<=[.!?,;\w'\u2019])\s?[\"\u201d](?=\s|$)")  # a quotation mark behind the last word of a speech
 
+_INNER = re.compile(r"\s*['\u2018*]")  # a second mark behind the first: somebody repeats what another one said; the scan often shows a star
+_INNER_END = re.compile(r"[.!?,]\s?['\u2019](?=[\s\"\u201d]|$)|\n\s*\n\s*[\"\u201c](?!\s*['\u2018*])")  # its closing mark, or a new paragraph without the second mark
+
 
 @dataclass(frozen=True)  # immutable record
 class Speech:  # one introduction
@@ -91,5 +94,7 @@ def speaker_at(chapter: str, position: int) -> str:  # pure function
     if not before:  # the story has not come to a speech yet
         return ""  # the narrator
     last = before[-1]  # the speech that may still go on
+    if _INNER.match(chapter, last.start + 1) and _INNER_END.search(chapter, last.start + 2, position + 1):  # a repeated speech that is over
+        return ""  # the one who repeated it goes on, but the scan does not show plainly enough who that is
     ended = any(not chapter[:match.start()].endswith("\n") for match in _CLOSED.finditer(chapter, last.start + 2, position))  # closed before the position
     return "" if ended else last.speaker  # the narrator, or this person

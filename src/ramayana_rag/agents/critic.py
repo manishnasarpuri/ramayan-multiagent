@@ -15,6 +15,7 @@ from ramayana_rag.retrieval.speakers import PEOPLE, SPEAKING, people_in, person,
 _QUOTATION = re.compile(r'["\u201c]([^"\u201c\u201d]{3,})["\u201d]')  # words of the book
 _SAYS = re.compile(r"\b(?:sa(?:id|ys?|ying)|t(?:old|ells?|elling)|cr(?:ied|ies|y|ying)|ask(?:s|ed|ing)?|declar(?:es?|ed|ing)|exclaim(?:s|ed|ing)?|stat(?:es?|ed|ing)|repl(?:y|ies|ied|ying)|answer(?:s|ed|ing)?|lament(?:s|ed|ing)?|call(?:s|ed|ing)|speak(?:s|ing)?|spoke|warn(?:s|ed|ing)?|words)\b", re.IGNORECASE)  # the sentence lets somebody speak
 _URGES = re.compile(r"\b(?:urg(?:es|ed|ing)|tell(?:s|ing)|told|ask(?:s|ed|ing)|advis(?:es|ed|ing)|warn(?:s|ed|ing)|persuad(?:es|ed|ing)|instruct(?:s|ed|ing)|command(?:s|ed|ing)|remind(?:s|ed|ing)|assur(?:es|ed|ing)|address(?:es|ed|ing)|begg(?:ed|ing)|begs|implor(?:es|ed|ing)|order(?:s|ed|ing))\s+(?:(?:King|Queen|Prince|Princess|Shri|his|her|brother|wife|husband|the)\s+){0,3}(?P<listener>[A-Z][a-z]+)")  # one person speaks to another
+SHORTEST = 4  # words of a quotation that is worth a sentence of its own; "cruel-hearted" is not
 _SENTENCE = re.compile(r'(?<=[.!?\]])\s+(?=[A-Z"\u201c])')  # between two sentences
 _ROLES = {"king": "dasaratha", "queen": "kaikeyi"}  # said instead of the name, in the second book only
 _SHOWN = {"bibishana": "Vibhishana"}  # better known than the book's spelling
@@ -81,7 +82,7 @@ class CriticAgent:  # one job: who says it
     def _mistake(self, sentence: str) -> tuple[str, str, list[str]]:  # one sentence
         """Return the real speaker, the quotation and the people named instead; empty when nothing is certainly wrong."""
         found = _QUOTATION.search(sentence)  # the first quotation
-        if not found or not _SAYS.search(sentence[:found.start()]):  # nobody is said to speak
+        if not found or len(found[1].split()) < SHORTEST or not _SAYS.search(sentence[:found.start()]):  # only a word or two, or nobody is said to speak
             return "", "", []  # nothing to compare
         named = people_in(sentence[:found.start()]) or [_ROLES[role] for role in _ROLES if re.search(rf"\b{role}\b", sentence[:found.start()], re.IGNORECASE) and "[Ayodhya" in sentence]  # who seems to speak
         for tag in extract_citations(sentence) if named else []:  # where the words should be

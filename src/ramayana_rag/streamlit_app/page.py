@@ -69,7 +69,7 @@ def show_sidebar() -> str | None:  # left side
         st.toggle("Quick answer", key="quick", disabled=not ready or state.answering)  # used for the next question
         st.caption(about)  # what it does, or how far it is
         st.toggle("Thoughtful answer", key="thoughtful", disabled=state.answering)  # used for the next question; on at first
-        st.caption("Tells the story with its feelings, reasons and hard choices. Switch it off for a plain list of facts")  # what to expect
+        st.caption("Gives the facts first, then tells the story with its feelings and reasons. Switch it off for the facts alone")  # what to expect
         st.toggle("Read answers aloud", key="aloud", disabled=state.answering)  # begins while the answer is still being written
         if state.aloud and st.button("Stop reading", key="hush", icon=":material/volume_off:", width="stretch"):  # enough
             st.html(speech.silence(), unsafe_allow_javascript=True)  # at once

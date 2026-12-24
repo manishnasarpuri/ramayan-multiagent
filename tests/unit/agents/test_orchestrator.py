@@ -67,10 +67,10 @@ def test_an_empty_question_and_an_empty_book_need_no_model(tmp_path):  # nothing
 
 
 def test_a_thoughtful_answer_uses_other_instructions_and_one_call(tmp_path):  # the switch
-    agents, chat = team(tmp_path, "Short answer: Varuna sends it [2].\nWhat stays with us: Rivers are strong.")  # two parts
+    agents, chat = team(tmp_path, "1. Varuna sends it [2].\nWhat stays with us: Rivers are strong.")  # two parts
     answer = [payload for name, payload in agents.stream("Who sends the storm?", thoughtful=True) if name == "final"][0]  # the result
     assert len(chat.calls) == 1 and "The deeper reason" in chat.calls[0]["messages"][1]["content"]  # its own task
-    assert answer.text == "Short answer: Varuna sends it [Bala 2:2].\nWhat stays with us: Rivers are strong."  # the interpretation stays, without a source
+    assert answer.text == "1. Varuna sends it [Bala 2:2].\nWhat stays with us: Rivers are strong."  # the interpretation stays, without a source
 
 
 def test_a_picture_becomes_a_question(tmp_path):  # two calls: seeing and writing
@@ -117,21 +117,43 @@ def test_teachings_reach_the_writer_only_for_thoughtful_answers():  # one more l
     chat = FakeChat(["Short answer: x [1].", "1. x [1]."])  # two answers
     list(Answerer(chat).lines("Why?", [make_hit()], True, teachings=[1])), list(Answerer(chat).lines("Why?", [make_hit()], False, teachings=[1]))  # both ways
     first, second = (call["messages"][1]["content"] for call in chat.calls)  # what the model read
-    assert "itself teaches" in first and "The hard choice" in first and "itself teaches" not in second  # facts need none
+    assert "itself teaches" in first and "After the points" in first and "itself teaches" not in second  # facts need none
 
 
 def test_a_heading_stays_when_an_invented_quotation_goes(tmp_path):  # the checking agent on a thoughtful answer
-    agents, _ = team(tmp_path, "Short answer: Varuna sends it [2].\nWhat they feel: He cried \"woe to all my ships and sons\" [2]. The boat sinks [3].")  # the first sentence is invented
+    agents, _ = team(tmp_path, "1. Varuna sends it [2].\n2. The boat sinks [3].\nThe story: He cried \"woe to all my ships and sons\" [2]. The boat sinks [3].")  # the quotation is invented
     answer = [payload for name, payload in agents.stream("Who sends the storm?", thoughtful=True) if name == "final"][0]  # the result
-    assert answer.text.splitlines()[1] == "What they feel: The boat sinks [Bala 2:3]." and "woe to all" in answer.missing  # the part goes on under its heading
+    assert answer.text.splitlines()[2] == "The story: The boat sinks [Bala 2:3]." and "woe to all" in answer.missing  # the part goes on under its heading
 
 
 def test_invented_feelings_and_empty_parts_are_left_out():  # the checking agent on a thoughtful answer
     hits = [make_hit(start=4, end=4, text="Rama rushed out in pursuit of the deer."), make_hit(start=5, end=5, text="A great dread seized him.")]  # only the second shows a feeling
     place = f"{hits[0].kanda} {hits[0].sarga}"  # its chapter
-    board = Board("Why?", evidence=hits, thoughtful=True, draft=f"Short answer: He ran [{place}:4].\nWhat they feel: Rama feels eager [{place}:4]. Rama feels dread [{place}:5].\nThe hard choice: The passages do not say.")  # as the writer may write it
+    board = Board("Why?", evidence=hits, thoughtful=True, draft=f"1. He ran and was afraid [{place}:4][{place}:5].\nThe story: Rama feels eager [{place}:4]. Rama feels dread [{place}:5].\nThe deeper reason: The passages do not say.")  # as the writer may write it
     CheckerAgent().run(board)  # compare it with the book
-    assert board.text == f"Short answer: He ran [{place}:4].\nWhat they feel: Rama feels dread [{place}:5]."  # one feeling and one empty part are gone
+    assert board.text == f"1. He ran and was afraid [{place}:4][{place}:5].\nThe story: Rama feels dread [{place}:5]."  # one feeling and one empty part are gone
+
+
+def test_the_story_rests_on_the_facts_alone():  # nothing from another event
+    hits = [make_hit(start=n, end=n, text=f"Event {n}.") for n in (4, 5, 6)]  # three paragraphs
+    place = f"{hits[0].kanda} {hits[0].sarga}"  # their chapter
+    board = Board("Why?", evidence=hits, thoughtful=True, draft=f"1. First [{place}:4].\n2. No source.\n3. Second [{place}:5].\nStep 2, the story.\nThe story: He left [{place}:4]. In the war he fell [{place}:6].")  # the last sentence brings in something new
+    CheckerAgent().run(board)  # compare
+    assert board.text == f"1. First [{place}:4].\n2. Second [{place}:5].\nThe story: He left [{place}:4]." and "without a fact" in board.trace[0]  # it is gone, facts are counted again, and empty words left out
+
+
+def test_a_scene_from_today_may_have_its_own_words():  # it is not from the book
+    hit = make_hit(start=4, end=4, text="He left.")  # one paragraph
+    place = f"{hit.kanda} {hit.sarga}"  # its chapter
+    board = Board("Why?", evidence=[hit], thoughtful=True, draft=f"1. He left [{place}:4].\nWhat stays with us: A mother says, \"I only want you to be safe.\" She waits.")  # somebody speaks today
+    CheckerAgent().run(board)  # compare
+    assert board.text == board.draft and board.missing is None  # untouched, and no warning
+
+
+def test_a_thoughtful_refusal_is_only_a_refusal(tmp_path):  # no story about something else
+    agents, _ = team(tmp_path, "Short answer: The text does not cover this question.\nThe story: Varuna sends a storm [2].")  # as Gemma did with the airline
+    answer = [payload for name, payload in agents.stream("Which airline?", thoughtful=True) if name == "final"][0]  # the result
+    assert answer.text == "The text does not cover this question." and answer.citations == []  # nothing else
 
 
 def test_searches_for_both_sides_run_at_the_same_time(tmp_path):  # two people, two searches

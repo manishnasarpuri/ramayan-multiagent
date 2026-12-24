@@ -63,7 +63,24 @@ def test_model_is_stopped_after_the_most_points_allowed():  # the model does not
     from ramayana_rag.reasoning.prompts import MOST_POINTS  # the limit
     reply = "Points:\n" + "\n".join(f"{n}. Fact {n} [1]." for n in range(1, MOST_POINTS + 5))  # a heading and four points too many
     lines = list(Answerer(FakeChat([reply])).lines("Who left?", [make_hit()]))  # all lines shown
-    assert len(lines) == MOST_POINTS + 1 and lines[-1].startswith(f"{MOST_POINTS}. ")  # heading and the allowed points
+    assert len(lines) == MOST_POINTS and lines[0].startswith("1. ") and lines[-1].startswith(f"{MOST_POINTS}. ")  # the allowed points, without the heading
+    told = list(Answerer(FakeChat([reply + "\nThe story: He left [1]."])).lines("Who left?", [make_hit()], True))  # a thoughtful answer goes on
+    assert len(told) == MOST_POINTS + 1 and told[-1].startswith("The story")  # the points too many are left out, the story is not
+
+
+def test_words_before_the_first_point_are_shown_only_without_points():  # they say nothing about the book
+    assert list(Answerer(FakeChat(["To answer \"Who left?\", these points are needed:\n1. Rama left [1]."])).lines("Who left?", [make_hit()])) == ["1. Rama left [Ayodhya 12:4]."]  # gone
+    assert list(Answerer(FakeChat(["I am not sure.\nPerhaps."])).lines("Who left?", [make_hit()])) == ["I am not sure.", "Perhaps."]  # nothing else came
+
+
+def test_a_heading_on_its_own_line_joins_its_text():  # Gemma does this sometimes
+    reply = "1. He left [1].\nThe story:\nHe wept [1].\n\n**A question for you:**\nWould you go?"  # two headings
+    assert list(Answerer(FakeChat([reply])).lines("Why?", [make_hit()], True)) == ["1. He left [Ayodhya 12:4].", "The story: He wept [Ayodhya 12:4].", "A question for you: Would you go?"]  # one line each
+
+
+def test_the_model_is_stopped_after_a_refusal():  # it would tell something else
+    from ramayana_rag.reasoning.prompts import REFUSAL_SENTENCE  # exact wording
+    assert list(Answerer(FakeChat([f"Short answer: {REFUSAL_SENTENCE}\nThe story: He left [1]."])).lines("Who?", [make_hit()], True)) == [REFUSAL_SENTENCE]  # only this
 
 
 def test_a_model_that_repeats_itself_is_asked_again():  # seen with "who is tamra"

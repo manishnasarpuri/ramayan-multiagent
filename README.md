@@ -7,13 +7,13 @@ The second version of the Ramayana app. It answers questions about the Valmiki R
 - **Agents:** an orchestrator leads a team that searches, looks for gaps, feelings and teachings, writes, checks, corrects and speaks, partly at the same time
 - **Hierarchical search:** from chapters to sections to paragraphs, without the language model
 - **One call of the language model** for a new question, instead of three
-- **Thoughtful answers** that tell the story with its feelings, reasons and hard choices, close to our own life
+- **Thoughtful answers:** first the facts with their sources, then the story behind them with its feelings and reasons, close to our own life
 - **Pictures:** ask which scene a picture shows
 - **Voice:** speak a question, and have answers read aloud
 
 ![The orchestrator and its agents](docs/diagrams/2-agents.svg)
 
-**What to expect.** An answer takes about a minute. The answers of this version have not been marked yet; check the sources when it matters. More in the [design](docs/design.md).
+**What to expect.** An answer takes about a minute. In a small test 15 of 20 answers were complete and 4 of 20 had a wrong statement, so check the sources when it matters. More in the [design](docs/design.md).
 
 ## Before you start
 
@@ -105,7 +105,7 @@ The Terminal then explains what the app does with every question: how it was und
 - "How I answered" under an answer shows how long each step took.
 - **Your questions** in the sidebar lists everything you asked; click one to see its answer. **Back to the journey** above the chat leads to the start page.
 - While an answer is being written the other buttons are locked. **Stop** gives it up.
-- **Thoughtful answer** is switched on at first: a story with its feelings, reasons and hard choices. "What stays with us" is an interpretation. Switch it off for a plain list of facts.
+- **Thoughtful answer** is switched on at first: the facts, then the story made of them. "What stays with us" is an interpretation. Switch it off for the facts alone.
 - **A picture:** click the plus sign in the question box, or drop a PNG or JPEG there.
 - **Speak:** click the microphone in the question box, speak, click the tick. Correct a name if needed, then click **Ask**. The browser asks once whether it may use the microphone. Needs macOS 26 with Indian English speech recognition.
 - **Listen** below an answer reads it aloud with feeling, by a storyteller's voice if step 7 was done, otherwise by the voice of the Mac; the switch **Read answers aloud** does it for every new answer.
