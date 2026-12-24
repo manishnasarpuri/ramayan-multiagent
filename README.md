@@ -137,6 +137,17 @@ The app keeps a report on every question in `data/logs/questions.log`, with the 
 
 The build step downloads the translation from archive.org to `data/ramayana/`. The text is not part of this repository, because the archive page does not show a licence; please keep your copy private. Citations such as `Kishkindha 16:14` mean book, chapter and paragraph, with Shastri's own chapter numbers.
 
+## What is in the data folder
+
+| Folder in `data/` | On GitHub | Why, and how to get it |
+|---|---|---|
+| `eval/` | yes | 138 test questions with reference answers in our own words |
+| `experiments/` | only the scripts | how the search and the voice were tested; their results contain text of the book |
+| `ramayana/`, `index_sections/` | no | the text of the book and its index; step 4 makes them |
+| `notes/` | no | summaries of all 647 chapters; step 6 writes them |
+| `models/` | no | 2.2 GB, too large for GitHub; step 7 downloads the voice |
+| `logs/` | no | your own questions, with lines of the book |
+
 ## For developers
 
 - **[Design](docs/design.md):** the agents, the search, results and weaknesses
@@ -150,7 +161,7 @@ The build step downloads the translation from archive.org to `data/ramayana/`. T
 | `python -m ramayana_rag serve` | starts only the engine, on port 8001 |
 | `python -m ramayana_rag doctor` | checks the setup |
 | `python -m pytest` | runs the automatic tests, without models |
-| `python eval/run_eval.py` | asks the test questions with the real models; needs `data/eval/`, which is not in the repository |
+| `python eval/run_eval.py` | asks the 138 test questions in `data/eval/` with the real models |
 
 Run them with `.venv/bin/python`.
 

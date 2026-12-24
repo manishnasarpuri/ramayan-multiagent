@@ -1,0 +1,498 @@
+[
+  {
+    "question": "Why do the sons of King Sagara attack the sage Kapila, and what happens to them?",
+    "type": "causal",
+    "reference_answer": "They find the missing sacrificial horse grazing near him and take him for the thief. Kapila utters a sound in anger and they are burnt to ashes.",
+    "supporting_passage_ids": [
+      "Bala 40:12",
+      "Bala 40:13",
+      "Bala 40:14"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What do the sons of Sagara find holding up the earth as they dig?",
+    "type": "factual",
+    "reference_answer": "They find huge elephants, each supporting one quarter of the earth.",
+    "supporting_passage_ids": [
+      "Bala 40:8",
+      "Bala 40:9",
+      "Bala 40:10",
+      "Bala 40:11"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Rama defeat Parasurama?",
+    "type": "event",
+    "reference_answer": "He takes Parasurama's bow, strings it and sets an arrow to it, which leaves Parasurama powerless. He then shoots the arrow, destroying the merit Parasurama had earned by penance, and Parasurama goes back to Mount Mahendra.",
+    "supporting_passage_ids": [
+      "Bala 76:3",
+      "Bala 76:4",
+      "Bala 76:7"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why does Rama not kill Parasurama?",
+    "type": "causal",
+    "reference_answer": "He honours him because he is a brahmin and a kinsman of Vishwamitra.",
+    "supporting_passage_ids": [
+      "Bala 76:3"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Queen Kaushalya speak of Kaikeyi after Rama has left for the forest?",
+    "type": "character",
+    "reference_answer": "She calls her evil and sinful and compares her to a poisonous snake who will keep her in fear.",
+    "supporting_passage_ids": [
+      "Ayodhya 43:1"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Bharata bring back from his visit to Rama, and why?",
+    "type": "factual",
+    "reference_answer": "He brings back Rama's sandals, because Rama refused to return and gave them to stand for him while Bharata acts as his deputy.",
+    "supporting_passage_ids": [
+      "Ayodhya 113:1",
+      "Ayodhya 113:4",
+      "Ayodhya 113:5",
+      "Ayodhya 113:6",
+      "Ayodhya 113:7"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How is King Dasaratha found to be dead?",
+    "type": "event",
+    "reference_answer": "In the morning he does not get up. The women who wake him touch his body and find no sign of life.",
+    "supporting_passage_ids": [
+      "Ayodhya 65:1"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Kaushalya and Sumitra react when they find the king dead?",
+    "type": "character",
+    "reference_answer": "They touch his cold body, cry out to him and fall senseless to the ground.",
+    "supporting_passage_ids": [
+      "Ayodhya 65:5"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What message does Rama send to Bharata through Sumantra?",
+    "type": "factual",
+    "reference_answer": "He asks him to treat all his mothers justly, to obey the king and not make himself king while his father lives, and to care for Kaushalya as his own mother.",
+    "supporting_passage_ids": [
+      "Ayodhya 58:4"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do the messages of Rama and Lakshmana, brought back by Sumantra, differ in tone?",
+    "type": "comparison",
+    "reference_answer": "Rama sends respectful greetings and asks everyone to do their duty. Lakshmana is angry, blames the king for giving in to Kaikeyi and questions his right to be king.",
+    "supporting_passage_ids": [
+      "Ayodhya 58:2",
+      "Ayodhya 58:4",
+      "Ayodhya 58:5"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Sita behave when Sumantra leaves her in the forest?",
+    "type": "character",
+    "reference_answer": "She sends no message. She stands silent and weeps.",
+    "supporting_passage_ids": [
+      "Ayodhya 58:6",
+      "Ayodhya 58:7"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why do the sages of the forest come to Rama for help?",
+    "type": "causal",
+    "reference_answer": "Titans are killing the ascetics there, and they have no one else to protect them.",
+    "supporting_passage_ids": [
+      "Aranya 6:10",
+      "Aranya 6:11",
+      "Aranya 6:12",
+      "Aranya 6:13"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What do the forest sages say a king owes his people?",
+    "type": "thematic",
+    "reference_answer": "A king who takes a share of what his people earn must protect them like his own children, and one who does so earns great merit.",
+    "supporting_passage_ids": [
+      "Aranya 6:8",
+      "Aranya 6:9"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Rama answer the sages who ask for protection from the titans?",
+    "type": "event",
+    "reference_answer": "He says he is their servant and that it is his duty, and he promises to kill the titans.",
+    "supporting_passage_ids": [
+      "Aranya 6:15",
+      "Aranya 6:16"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why does Rama think so many misfortunes are happening to him after Sita disappears?",
+    "type": "causal",
+    "reference_answer": "He believes he must have done many evil acts in the past, and that he is now suffering their results.",
+    "supporting_passage_ids": [
+      "Aranya 63:2"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Rama fear has happened to Sita while he is searching for her in the forest?",
+    "type": "character",
+    "reference_answer": "He fears that titans have carried her off and killed her, or that she is crying out helplessly among them.",
+    "supporting_passage_ids": [
+      "Aranya 63:4"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Lakshmana advise Rama when he laments the loss of Sita, and does Rama listen?",
+    "type": "character",
+    "reference_answer": "He tells him to stop grieving and search for her with energy. Rama takes no notice and goes on lamenting.",
+    "supporting_passage_ids": [
+      "Aranya 63:8",
+      "Aranya 63:9",
+      "Aranya 63:10"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Maricha describe Rama when he tries to talk Ravana out of his plan?",
+    "type": "character",
+    "reference_answer": "He says Rama is virtuous and dutiful, went into exile willingly to keep his father's promise, and cannot be beaten in battle.",
+    "supporting_passage_ids": [
+      "Aranya 37:4",
+      "Aranya 37:5",
+      "Aranya 37:6"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why does Maricha warn Ravana against carrying off Sita?",
+    "type": "causal",
+    "reference_answer": "He says it would bring about Ravana's death and the destruction of Lanka and the titans, because Rama is too strong for him.",
+    "supporting_passage_ids": [
+      "Aranya 37:3",
+      "Aranya 37:6",
+      "Aranya 37:7"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How did Sugriva come to know every part of the earth?",
+    "type": "causal",
+    "reference_answer": "Bali chased him in anger through all the regions of the earth, so he saw them while fleeing.",
+    "supporting_passage_ids": [
+      "Kishkindha 46:9",
+      "Kishkindha 46:10",
+      "Kishkindha 46:11"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why was Sugriva safe from Bali on the Rishyamuka mountain?",
+    "type": "causal",
+    "reference_answer": "The sage Matanga had cursed Bali so that his head would split if he came there, and Bali did not dare to.",
+    "supporting_passage_ids": [
+      "Kishkindha 46:12",
+      "Kishkindha 46:13"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why have Angada and the monkeys decided to fast to death?",
+    "type": "causal",
+    "reference_answer": "They have not found Sita and have overstayed the time Sugriva set, and they fear being put to death if they return.",
+    "supporting_passage_ids": [
+      "Kishkindha 57:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Angada tell Sampati about the death of Jatayu?",
+    "type": "factual",
+    "reference_answer": "Jatayu saw Ravana carrying Sita away, broke his chariot and fought him, but he was old and tired and Ravana killed him. Rama performed his funeral rites.",
+    "supporting_passage_ids": [
+      "Kishkindha 57:6"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What happens when the seven sons of Ravana's ministers attack Hanuman?",
+    "type": "event",
+    "reference_answer": "They shower him with arrows, which he dodges in the air. He then kills them with his hands, feet and nails, and their army flees.",
+    "supporting_passage_ids": [
+      "Sundara 45:3",
+      "Sundara 45:4",
+      "Sundara 45:5"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Hanuman imagine has become of Sita when he cannot find her in the palace?",
+    "type": "character",
+    "reference_answer": "He thinks she is dead, either killed by Ravana for staying faithful or dead of fright.",
+    "supporting_passage_ids": [
+      "Sundara 12:2"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What makes Hanuman carry on searching after he loses hope of finding Sita?",
+    "type": "character",
+    "reference_answer": "He tells himself that perseverance is the root of success, and decides to search the places he has not yet seen.",
+    "supporting_passage_ids": [
+      "Sundara 12:3"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What happens to Sita after she enters the fire?",
+    "type": "event",
+    "reference_answer": "The god of fire rises from the pyre carrying her unharmed, declares that she is pure and faithful, and gives her back to Rama.",
+    "supporting_passage_ids": [
+      "Yuddha 120:1",
+      "Yuddha 120:3"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What reason does Rama give for letting Sita go through the trial by fire?",
+    "type": "causal",
+    "reference_answer": "He says he always knew she was faithful, but the people would have accused him of being ruled by desire if her innocence had not been proved.",
+    "supporting_passage_ids": [
+      "Yuddha 120:5",
+      "Yuddha 120:7"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do the god of fire and Rama each speak of Sita's faithfulness?",
+    "type": "comparison",
+    "reference_answer": "The god of fire says she is without sin and thought only of Rama while she was a captive. Rama says he never doubted her and the test was for the sake of the people.",
+    "supporting_passage_ids": [
+      "Yuddha 120:3",
+      "Yuddha 120:5",
+      "Yuddha 120:7"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Ravana's generals talk about the coming battle with Rama and the monkeys?",
+    "type": "character",
+    "reference_answer": "They boast. Several of them claim that they will kill Rama, Lakshmana and the monkeys single-handed.",
+    "supporting_passage_ids": [
+      "Yuddha 8:5",
+      "Yuddha 8:9",
+      "Yuddha 8:14",
+      "Yuddha 8:16"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What trick does Vajradamshtra propose for defeating Rama?",
+    "type": "event",
+    "reference_answer": "Titans in human form should tell Rama they come from Bharata, so that he comes to meet them, and then attack him and his army.",
+    "supporting_passage_ids": [
+      "Yuddha 8:10",
+      "Yuddha 8:11"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Sugriva kill Mahodara?",
+    "type": "event",
+    "reference_answer": "After their other weapons are broken and they have fought with fists, they take up swords, and Sugriva cuts off his head.",
+    "supporting_passage_ids": [
+      "Yuddha 98:9"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did Ravana's charioteer drive him away from the battlefield?",
+    "type": "causal",
+    "reference_answer": "He saw that Ravana was exhausted and the horses were worn out, and the omens were bad. He did it out of loyalty.",
+    "supporting_passage_ids": [
+      "Yuddha 105:7",
+      "Yuddha 105:10"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Ravana treat his charioteer before and after hearing his explanation?",
+    "type": "comparison",
+    "reference_answer": "At first he abuses him as a traitor bribed by the enemy. Afterwards he praises him and gives him a ring.",
+    "supporting_passage_ids": [
+      "Yuddha 105:4",
+      "Yuddha 105:11",
+      "Yuddha 105:13"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Rama show that he stays faithful to Sita after she has gone into the earth?",
+    "type": "character",
+    "reference_answer": "He never takes another wife and places a golden image of her beside him at every sacrifice.",
+    "supporting_passage_ids": [
+      "Uttara 99:4"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What is life in the kingdom like under Rama's rule after his return?",
+    "type": "thematic",
+    "reference_answer": "The rains come on time, the people are content, and there is no disease, poverty or early death.",
+    "supporting_passage_ids": [
+      "Uttara 99:4"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does King Nriga prepare for the curse the two sages put on him?",
+    "type": "event",
+    "reference_answer": "He puts his son Vasu on the throne and has comfortable ditches dug, sheltered from rain, cold and heat, where he will live out the curse.",
+    "supporting_passage_ids": [
+      "Uttara 54:8",
+      "Uttara 54:9",
+      "Uttara 54:11"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why does Rama banish Lakshmana?",
+    "type": "causal",
+    "reference_answer": "Rama has given his word, and Vasishtha tells him that a broken promise would destroy virtue and the worlds, so he must send Lakshmana away to keep it.",
+    "supporting_passage_ids": [
+      "Uttara 106:3",
+      "Uttara 106:4",
+      "Uttara 106:6"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Lakshmana himself respond to Rama's distress before he is banished?",
+    "type": "character",
+    "reference_answer": "He tells Rama not to grieve for him and to keep his vow, even if it means killing him.",
+    "supporting_passage_ids": [
+      "Uttara 106:1",
+      "Uttara 106:2"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What becomes of Lakshmana after Rama sends him away?",
+    "type": "event",
+    "reference_answer": "He goes to the Sarayu river, meditates and holds his breath, and is carried up to heaven.",
+    "supporting_passage_ids": [
+      "Uttara 106:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Maricha and Ravana's generals differ in the advice they give about fighting Rama?",
+    "type": "comparison",
+    "reference_answer": "Maricha warns that Rama cannot be beaten and that Ravana will lose his life and kingdom. The generals boast that they can easily destroy him.",
+    "supporting_passage_ids": [
+      "Aranya 37:6",
+      "Aranya 37:7",
+      "Yuddha 8:2",
+      "Yuddha 8:9"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Kaushalya and Rama each express their grief at being parted from someone they love?",
+    "type": "comparison",
+    "reference_answer": "Kaushalya grieves for her exiled son and says she cannot live without him. Rama grieves for the abducted Sita and calls himself the most wretched man in the world.",
+    "supporting_passage_ids": [
+      "Ayodhya 43:2",
+      "Aranya 63:2"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does loyalty to a master appear in the conduct of Hanuman in Lanka and of Ravana's charioteer?",
+    "type": "thematic",
+    "reference_answer": "Hanuman keeps searching for Sita and fights alone for Rama's cause. The charioteer risks Ravana's anger to protect him when he is exhausted.",
+    "supporting_passage_ids": [
+      "Sundara 12:3",
+      "Sundara 45:5",
+      "Yuddha 105:6",
+      "Yuddha 105:10"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did Yudhishthira agree to play the game of dice?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "How did Ekalavya lose his thumb?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "What did Abhimanyu learn about the Chakravyuha before he was born?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "How did Krishna lift the Govardhan hill?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "What line did Lakshmana draw around the hut to protect Sita?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "What questions did the Yaksha ask at the lake?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "Why did Bhishma take a vow never to marry?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "What did Kamban change in his Tamil version of the story?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  }
+]

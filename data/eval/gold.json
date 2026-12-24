@@ -1,0 +1,499 @@
+[
+  {
+    "question": "Who was Manthara?",
+    "type": "factual",
+    "reference_answer": "Manthara was Queen Kaikeyi's female servant, who had come with her from her father's house and stayed constantly in her service.",
+    "supporting_passage_ids": [
+      "Ayodhya 7:1"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Whose hermitage was it where Ahalya lived, and who was her husband?",
+    "type": "factual",
+    "reference_answer": "Ahalya lived with her husband, the sage Gautama, at his hermitage, where they practised yoga for thousands of years.",
+    "supporting_passage_ids": [
+      "Bala 48:10"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Which bird king fought Ravana in the sky as he carried Sita away?",
+    "type": "factual",
+    "reference_answer": "Jatayu, the king of the vultures or birds, fought Ravana in a fierce struggle in the sky.",
+    "supporting_passage_ids": [
+      "Aranya 51:1"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Which mountain rose out of the sea to offer Hanuman a place to rest on his flight to Lanka?",
+    "type": "factual",
+    "reference_answer": "The golden mountain Mainaka rose from the water at the sea's request to offer Hanuman rest.",
+    "supporting_passage_ids": [
+      "Sundara 1:33"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How long can Kumbhakarna sleep at a stretch?",
+    "type": "factual",
+    "reference_answer": "He may sleep for two, three or nine days at a time, and sometimes for six, seven or eight months.",
+    "supporting_passage_ids": [
+      "Yuddha 60:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "For how many years did Kaikeyi demand that Rama go into exile?",
+    "type": "factual",
+    "reference_answer": "She demanded fourteen years of exile in the Dandaka forest for Rama.",
+    "supporting_passage_ids": [
+      "Ayodhya 18:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Who was Shabari, according to Kabandha?",
+    "type": "factual",
+    "reference_answer": "Kabandha described Shabari as a very aged mendicant woman, devoted to her duty, who had served the ascetics and would go to heaven on seeing Rama.",
+    "supporting_passage_ids": [
+      "Aranya 73:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Bharata react when he learns what his mother Kaikeyi has done, and how does he behave about the throne?",
+    "type": "character",
+    "reference_answer": "Bharata reproaches his mother, saying he never wished to rule and knew nothing of the plan. He then refuses the throne, rules from Nandigrama in ascetic dress, and keeps Rama's sandals on the throne as a servant of Rama.",
+    "supporting_passage_ids": [
+      "Ayodhya 75:1",
+      "Ayodhya 112:5",
+      "Ayodhya 115:12"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What kind of person is Lakshmana shown to be when he hears that Rama's installation is blocked?",
+    "type": "character",
+    "reference_answer": "He is fiercely loyal and quick to anger: he vows to overcome fate and to cut down anyone who stands in the way of Rama's installation, while Rama calms him by stressing obedience to the father.",
+    "supporting_passage_ids": [
+      "Ayodhya 23:4",
+      "Ayodhya 23:7",
+      "Ayodhya 23:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Sita show her devotion when Rama tells her to stay behind in Ayodhya?",
+    "type": "character",
+    "reference_answer": "She protests indignantly, saying a wife's happiness lies with her husband, and insists on walking ahead of him into the forest and living on fruits and roots by his side.",
+    "supporting_passage_ids": [
+      "Ayodhya 27:1",
+      "Ayodhya 27:2",
+      "Ayodhya 27:4"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Kumbhakarna's speech to Ravana reveal about his character?",
+    "type": "character",
+    "reference_answer": "He bluntly blames Ravana's rash judgment and neglect of counsel, yet once Ravana is angry he calms him and promises to fight and slay Rama out of loyalty as a brother.",
+    "supporting_passage_ids": [
+      "Yuddha 63:2",
+      "Yuddha 63:14",
+      "Yuddha 63:15"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Hanuman act when Sugriva neglects his promise to help Rama?",
+    "type": "character",
+    "reference_answer": "Hanuman approaches Sugriva with well-chosen words, reminds him that he has regained his throne and must now serve his friend, and urges him to begin the search for Sita.",
+    "supporting_passage_ids": [
+      "Kishkindha 29:4",
+      "Kishkindha 29:6",
+      "Kishkindha 29:9"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What advice does Vibhishana give his brother Ravana about Sita?",
+    "type": "character",
+    "reference_answer": "He urges Ravana to return Sita to Rama before Rama's arrows destroy the titans, noting that her abduction is the cause of their danger.",
+    "supporting_passage_ids": [
+      "Yuddha 9:9",
+      "Yuddha 9:10"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Rama speak of Kaikeyi when he takes leave of Bharata?",
+    "type": "character",
+    "reference_answer": "He tells Bharata to cherish his mother Kaikeyi and not be angry with her, asking this in his own name and Sita's.",
+    "supporting_passage_ids": [
+      "Ayodhya 112:12"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How did Maricha lure Rama away from the hermitage?",
+    "type": "event",
+    "reference_answer": "Maricha took the form of a golden deer that caught Sita's fancy. Rama followed it, drawing him far from the hermitage, and then killed it with an arrow.",
+    "supporting_passage_ids": [
+      "Aranya 43:1",
+      "Aranya 44:4",
+      "Aranya 44:6"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How did Bali die?",
+    "type": "event",
+    "reference_answer": "While Bali was fighting his brother Sugriva, Rama shot a single arrow that pierced Bali's chest and felled him.",
+    "supporting_passage_ids": [
+      "Kishkindha 16:14",
+      "Kishkindha 16:15"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How did Lanka come to be set on fire by Hanuman?",
+    "type": "event",
+    "reference_answer": "Ravana ordered that Hanuman's tail be wrapped in cloth and set alight as punishment. Hanuman then used the blazing tail to burn the buildings of Lanka one after another.",
+    "supporting_passage_ids": [
+      "Sundara 53:2",
+      "Sundara 53:4",
+      "Sundara 54:2"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Ravana meet his end?",
+    "type": "event",
+    "reference_answer": "Urged by Matali, Rama takes up the flaming weapon given by Agastya and shoots it. Ravana is struck, drops his bow and falls dead from his chariot.",
+    "supporting_passage_ids": [
+      "Yuddha 110:1",
+      "Yuddha 110:4",
+      "Yuddha 110:5"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How is the great bow broken at Janaka's court?",
+    "type": "event",
+    "reference_answer": "With Vishwamitra's and Janaka's leave, Rama lifted the bow and drew it with little effort. It snapped in two with a thunderous crash that made the people faint, except Vishwamitra, Rama and Lakshmana.",
+    "supporting_passage_ids": [
+      "Bala 67:12"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Sita do after Rama publicly repudiates her in Lanka?",
+    "type": "event",
+    "reference_answer": "Hurt by his words, she asks Lakshmana to build a pyre and, after praying for protection, enters the flames.",
+    "supporting_passage_ids": [
+      "Yuddha 118:7",
+      "Yuddha 118:11",
+      "Yuddha 118:12"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What happens when Rama has Ravana at his mercy in the first great battle?",
+    "type": "event",
+    "reference_answer": "After breaking Ravana's chariot and crown, Rama sees him weary and spares him, telling him to go back to Lanka, rest, and return to fight again.",
+    "supporting_passage_ids": [
+      "Yuddha 59:83",
+      "Yuddha 59:85",
+      "Yuddha 59:86"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did Kaikeyi demand Rama's exile when she had first been happy about his installation?",
+    "type": "causal",
+    "reference_answer": "Manthara poisoned her mind and reminded her of the two boons Dasaratha once promised her. Kaikeyi then used those boons to demand Bharata's installation and Rama's fourteen-year exile.",
+    "supporting_passage_ids": [
+      "Ayodhya 7:8",
+      "Ayodhya 9:4",
+      "Ayodhya 18:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did King Dasaratha die?",
+    "type": "causal",
+    "reference_answer": "He died of grief over Rama's exile. He also linked his fate to the curse of an aged ascetic couple whose son he had accidentally killed in his youth.",
+    "supporting_passage_ids": [
+      "Ayodhya 63:2",
+      "Ayodhya 64:18",
+      "Ayodhya 64:24"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did Rama shoot Bali while Bali was fighting someone else?",
+    "type": "causal",
+    "reference_answer": "Rama said Bali had broken the law by taking his brother Sugriva's wife and deserved death. He was also bound by his pact of friendship with Sugriva, and he compared his shot to a hunter striking game.",
+    "supporting_passage_ids": [
+      "Kishkindha 18:8",
+      "Kishkindha 18:12",
+      "Kishkindha 18:17"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did Vibhishana end up separating from Ravana?",
+    "type": "causal",
+    "reference_answer": "He had urged Ravana to return Sita. Ravana answered with contempt and a curse, and Vibhishana rose in indignation and left. Rama later says Vibhishana cast off his brother to come to him.",
+    "supporting_passage_ids": [
+      "Yuddha 9:10",
+      "Yuddha 16:1",
+      "Yuddha 16:5",
+      "Yuddha 117:3"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did Sita refuse to be carried away by Hanuman?",
+    "type": "causal",
+    "reference_answer": "She feared falling into the sea or being captured on the way, did not want Rama's fame diminished, and considered it right that Rama himself should come and rescue her. She also would not willingly touch any man other than Rama.",
+    "supporting_passage_ids": [
+      "Sundara 37:13",
+      "Sundara 37:14",
+      "Sundara 37:15"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did Rama tell Sita to go wherever she pleased after winning her back?",
+    "type": "causal",
+    "reference_answer": "He said he had killed Ravana to wipe out an insult to his honour, not for her sake alone, and that a suspicion had arisen about her conduct that made her presence painful to him.",
+    "supporting_passage_ids": [
+      "Yuddha 117:5",
+      "Yuddha 117:6"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did Vishwamitra ask Dasaratha to send Rama with him?",
+    "type": "causal",
+    "reference_answer": "Two rakshasas, Maricha and Suvahu, kept destroying his sacrifices. He said only Rama could destroy them, and promised him blessings and instruction.",
+    "supporting_passage_ids": [
+      "Bala 19:2",
+      "Bala 19:3"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Rama and Bharata each argue about who should rule at Chitrakuta?",
+    "type": "comparison",
+    "reference_answer": "Bharata argues that the eldest should rule and that he lacks the courage to govern. Rama refuses to give up the vow made before his father and tells Bharata to be king while he lives in the forest.",
+    "supporting_passage_ids": [
+      "Ayodhya 112:5",
+      "Ayodhya 112:8",
+      "Ayodhya 107:3"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Kumbhakarna's advice to Ravana differ from Vibhishana's?",
+    "type": "comparison",
+    "reference_answer": "Vibhishana urges returning Sita and avoiding war with Rama. Kumbhakarna criticises Ravana's earlier rash conduct but, once the war is on, offers to fight Rama in loyalty to his brother.",
+    "supporting_passage_ids": [
+      "Yuddha 9:10",
+      "Yuddha 63:2",
+      "Yuddha 63:14"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Mainaka and Surasa each respond to Hanuman during his flight over the ocean?",
+    "type": "comparison",
+    "reference_answer": "Mainaka rises from the sea to offer him rest, and Hanuman politely declines because of his vow not to rest. Surasa instead tries to block his way and swallow him, until Hanuman enters her mouth and leaves, honouring her boon.",
+    "supporting_passage_ids": [
+      "Sundara 1:33",
+      "Sundara 1:40",
+      "Sundara 1:52",
+      "Sundara 1:55"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Rama's two fights with Ravana differ in outcome?",
+    "type": "comparison",
+    "reference_answer": "In the first fight Rama breaks Ravana's crown and chariot but spares him and sends him home to rest. In the final fight Rama uses the weapon of Brahma and Ravana is killed.",
+    "supporting_passage_ids": [
+      "Yuddha 59:85",
+      "Yuddha 59:86",
+      "Yuddha 110:4",
+      "Yuddha 110:5"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Kaikeyi's first reaction to the news of Rama's installation compare with her later demand?",
+    "type": "comparison",
+    "reference_answer": "At first she is delighted and rewards the bearer of the news with a gift. After Manthara's persuasion she instead claims her boons and demands exile for Rama and the kingdom for Bharata.",
+    "supporting_passage_ids": [
+      "Ayodhya 7:10",
+      "Ayodhya 11:3",
+      "Ayodhya 18:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Sita and Lakshmana each persuade Rama to let them go into exile with him?",
+    "type": "comparison",
+    "reference_answer": "Sita says a wife's place is with her husband and offers to walk ahead of him through the thorns. Lakshmana, grieved, insists that Rama has already allowed him and that Bharata will look after the queens.",
+    "supporting_passage_ids": [
+      "Ayodhya 27:2",
+      "Ayodhya 31:1",
+      "Ayodhya 31:2",
+      "Ayodhya 31:5"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Lakshmana and Bharata each react to Rama's exile?",
+    "type": "comparison",
+    "reference_answer": "Lakshmana reacts with anger and vows to cut down anyone who opposes Rama. Bharata responds with grief, rebukes his mother, and declares he never wanted the throne.",
+    "supporting_passage_ids": [
+      "Ayodhya 23:4",
+      "Ayodhya 23:7",
+      "Ayodhya 75:1"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does the Ramayana present obedience to a father as a virtue?",
+    "type": "thematic",
+    "reference_answer": "Rama calls obedience to his father his chief valour and says he entered the forest to prove his father's word true. He holds this up as the duty of the virtuous.",
+    "supporting_passage_ids": [
+      "Ayodhya 23:8",
+      "Ayodhya 107:3"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does the epic treat keeping a promise as a moral duty?",
+    "type": "thematic",
+    "reference_answer": "Rama says he entered the forest to prove his father's word true, and that a vow to his father must be kept.",
+    "supporting_passage_ids": [
+      "Ayodhya 11:3",
+      "Ayodhya 112:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does the text portray a wife's devotion to her husband?",
+    "type": "thematic",
+    "reference_answer": "Sita says a woman's happiness lies in her husband and chooses the forest to be with Rama. She also wants Rama himself to come and rescue her.",
+    "supporting_passage_ids": [
+      "Ayodhya 27:2",
+      "Sundara 37:15"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does the epic say about the duty owed to friends?",
+    "type": "thematic",
+    "reference_answer": "Hanuman tells Sugriva that after regaining his throne he must serve his friends and not let the moment pass, and Rama tells Bali he is bound to keep his pledge to Sugriva.",
+    "supporting_passage_ids": [
+      "Kishkindha 29:6",
+      "Kishkindha 29:9",
+      "Kishkindha 18:12"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What happens to those who ignore wise counsel in the Ramayana?",
+    "type": "thematic",
+    "reference_answer": "Ravana rejects the warnings of Vibhishana and is criticised by Kumbhakarna for acting without consulting his advisers. The result is a war that leads to the ruin of Lanka.",
+    "supporting_passage_ids": [
+      "Yuddha 9:10",
+      "Yuddha 16:1",
+      "Yuddha 63:2"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does the text show that rulership is a trust and a service?",
+    "type": "thematic",
+    "reference_answer": "Bharata refuses the throne, places Rama's sandals on it, and takes all the state's business to them while living as Rama's servant in ascetic dress.",
+    "supporting_passage_ids": [
+      "Ayodhya 115:11",
+      "Ayodhya 115:12",
+      "Ayodhya 115:13"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does the Ramayana depict grief at separation?",
+    "type": "thematic",
+    "reference_answer": "Rama is distraught when he finds Sita missing and says she is dearer than life. Sita is consumed by grief at being parted from Rama, and Dasaratha dies of sorrow at losing his son.",
+    "supporting_passage_ids": [
+      "Aranya 58:3",
+      "Sundara 37:2",
+      "Ayodhya 64:24"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What did Rama use his smartphone for during his exile?",
+    "type": "not_in_text",
+    "reference_answer": "The text does not cover this topic.",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "Which airline did Hanuman use to travel from Lanka back to India?",
+    "type": "not_in_text",
+    "reference_answer": "The text does not cover this topic.",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "How did the Ramayana's characters react to the arrival of the British East India Company?",
+    "type": "not_in_text",
+    "reference_answer": "The text does not cover this topic.",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "Who was elected the first President of India according to the epic?",
+    "type": "not_in_text",
+    "reference_answer": "The text does not cover this topic.",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "What does the Ramayana say about the invention of the printing press?",
+    "type": "not_in_text",
+    "reference_answer": "The text does not cover this topic.",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "How did Rama and Lakshmana use the internet to track Sita?",
+    "type": "not_in_text",
+    "reference_answer": "The text does not cover this topic.",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "What does the text say about Alexander the Great's invasion of India?",
+    "type": "not_in_text",
+    "reference_answer": "The text does not cover this topic.",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "Which nuclear weapon did Ravana build?",
+    "type": "not_in_text",
+    "reference_answer": "The text does not cover this topic.",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  }
+]

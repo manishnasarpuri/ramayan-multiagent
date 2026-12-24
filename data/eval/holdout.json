@@ -1,0 +1,357 @@
+[
+  {
+    "question": "How does King Janaka receive Vishwamitra when the sage arrives at the place of sacrifice?",
+    "type": "event",
+    "reference_answer": "Janaka hurries out with his priest Shatananda, bows to the sage, offers the traditional gifts and a seat, and says the sage's coming has brought him merit equal to that of the sacrifice.",
+    "supporting_passage_ids": [
+      "Bala 50:3",
+      "Bala 50:4",
+      "Bala 50:6"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Janaka want to know about the two young men who come with Vishwamitra, and what is he told?",
+    "type": "factual",
+    "reference_answer": "He asks whose sons these two god-like armed princes are. Vishwamitra tells him they are the sons of King Dasaratha and have come to see the great bow.",
+    "supporting_passage_ids": [
+      "Bala 50:7",
+      "Bala 50:8",
+      "Bala 50:9"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why is Rama at first unwilling to kill Taraka, and what does he plan to do instead?",
+    "type": "character",
+    "reference_answer": "He says a woman deserves protection and should not be deprived of her life, so he means only to maim her and take away her power to move and do harm.",
+    "supporting_passage_ids": [
+      "Bala 26:4"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why does Vishwamitra tell Rama to show Taraka no more mercy?",
+    "type": "causal",
+    "reference_answer": "If she is spared she will regain strength through her magic and disrupt the sacred rites again, and rakshasas are harder to overcome once evening comes.",
+    "supporting_passage_ids": [
+      "Bala 26:6"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How is Taraka finally killed?",
+    "type": "event",
+    "reference_answer": "She hides herself by magic and rains down rocks. Vishwamitra points her out, Rama surrounds her with arrows that follow sound, and he pierces her heart with an arrow.",
+    "supporting_passage_ids": [
+      "Bala 26:5",
+      "Bala 26:7"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Bharata respond when he hears the bards and music praising him at dawn?",
+    "type": "character",
+    "reference_answer": "He orders the music to stop, saying he is not the king, and laments to Shatrughna that Kaikeyi has done them a great wrong, with his father dead and Rama in exile.",
+    "supporting_passage_ids": [
+      "Ayodhya 81:2"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Rama explain Kaikeyi's behaviour to the angry Lakshmana?",
+    "type": "causal",
+    "reference_answer": "He says it is the work of destiny or karma. She had always treated him no differently from Bharata, so only providence could make a woman of her noble nature speak so cruelly, and she should not be blamed.",
+    "supporting_passage_ids": [
+      "Ayodhya 22:2",
+      "Ayodhya 22:3",
+      "Ayodhya 22:7"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Rama say should be done with the water brought for his coronation?",
+    "type": "factual",
+    "reference_answer": "He says the vessels of water should be used for his dedication to the ascetic life, then adds that he has no use for them and will draw water with his own hands.",
+    "supporting_passage_ids": [
+      "Ayodhya 22:3"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What picture of forest life does Rama paint to keep Sita from going with him?",
+    "type": "thematic",
+    "reference_answer": "He describes it as full of suffering: wild beasts, crocodile-filled rivers, thorny waterless paths, snakes and insects, sleeping on bare ground, eating only fallen fruit, fasting and storms.",
+    "supporting_passage_ids": [
+      "Ayodhya 28:2",
+      "Ayodhya 28:4"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Lakshmana try to comfort Rama when he is overcome with grief at losing Sita?",
+    "type": "character",
+    "reference_answer": "He holds Rama's feet and urges courage, reminding him that everyone meets misfortune, even great sages and the gods, and that someone like him should not despair like a common man.",
+    "supporting_passage_ids": [
+      "Aranya 66:1",
+      "Aranya 66:4",
+      "Aranya 66:5"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Lakshmana tell the grieving Rama to do instead of destroying the world?",
+    "type": "event",
+    "reference_answer": "He tells him to rouse his strength, seek out the treacherous enemy who has done this and put an end to him.",
+    "supporting_passage_ids": [
+      "Aranya 66:7"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What plan does Ravana give Maricha for carrying off Sita?",
+    "type": "event",
+    "reference_answer": "Maricha is to become a golden deer and charm Sita so that Rama goes after it, then cry out to Sita and Lakshmana in Rama's voice so that Lakshmana leaves too, and Ravana will carry her off.",
+    "supporting_passage_ids": [
+      "Aranya 40:7",
+      "Aranya 40:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Ravana promise Maricha for his help, and what does he threaten if Maricha refuses?",
+    "type": "factual",
+    "reference_answer": "He promises him half his kingdom and threatens to kill him at once if he does not obey.",
+    "supporting_passage_ids": [
+      "Aranya 40:8",
+      "Aranya 40:13"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did Sugriva block up the mouth of the cave and go home without his brother?",
+    "type": "causal",
+    "reference_answer": "He waited a year, then saw blood and foam flow out and heard the titan's roars but no cry of victory from Bali, so he believed Bali was dead.",
+    "supporting_passage_ids": [
+      "Kishkindha 9:8",
+      "Kishkindha 9:11"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Bali treat Sugriva when he comes back and finds him on the throne?",
+    "type": "event",
+    "reference_answer": "He is furious, reproaches him, puts his ministers in chains, and refuses to forgive him even when Sugriva bows and touches his feet.",
+    "supporting_passage_ids": [
+      "Kishkindha 9:12",
+      "Kishkindha 9:13"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Rama and Vishwamitra differ over what should be done with Taraka?",
+    "type": "comparison",
+    "reference_answer": "Rama is reluctant to kill a woman and wants only to disable her. Vishwamitra insists she deserves no mercy and must be killed without delay because she will recover and attack the rites again.",
+    "supporting_passage_ids": [
+      "Bala 26:4",
+      "Bala 26:6"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why does Rama give Hanuman his ring before the search for Sita?",
+    "type": "causal",
+    "reference_answer": "The ring bears his name, so Sita will recognise Hanuman as his messenger. He chose Hanuman because Sugriva trusted him to succeed and his past deeds had proved him.",
+    "supporting_passage_ids": [
+      "Kishkindha 44:3",
+      "Kishkindha 44:4",
+      "Kishkindha 44:5"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What qualities does Sugriva praise in Hanuman when sending him to find Sita?",
+    "type": "character",
+    "reference_answer": "He says nothing can block Hanuman's path, that he equals his father the Wind in speed and energy, and that he has strength, wit, courage and judgement.",
+    "supporting_passage_ids": [
+      "Kishkindha 44:2"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What is Hanuman's state of mind after searching Ravana's mansions and seeing the Pushpaka chariot?",
+    "type": "event",
+    "reference_answer": "He is amazed by the splendour, but he is filled with burning anguish because he has not found Sita.",
+    "supporting_passage_ids": [
+      "Sundara 7:7",
+      "Sundara 7:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What do the monkeys do in Sugriva's honey orchard after Hanuman returns with news of Sita?",
+    "type": "event",
+    "reference_answer": "With Angada's consent they drive off the guards, drink the honey, eat the fruit and become drunk, singing, laughing, fighting and sleeping.",
+    "supporting_passage_ids": [
+      "Sundara 62:2",
+      "Sundara 62:4",
+      "Sundara 62:5"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What happens to Dadhimukha when he tries to protect the orchard, and where does he go afterwards?",
+    "type": "event",
+    "reference_answer": "Angada throws him down violently and he is badly injured. He then goes to Sugriva to complain about Angada and the monkeys.",
+    "supporting_passage_ids": [
+      "Sundara 62:8",
+      "Sundara 62:9",
+      "Sundara 62:11"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why does Ravana have Sita taken over the battlefield in the Pushpaka?",
+    "type": "causal",
+    "reference_answer": "He wants her to see Rama and Lakshmana lying there and believe they are dead, so that she will lose hope and submit to him.",
+    "supporting_passage_ids": [
+      "Yuddha 47:3"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Sita react when she sees Rama and Lakshmana lying wounded on the battlefield?",
+    "type": "character",
+    "reference_answer": "She believes they are dead, breaks into sobs and laments, overcome with grief.",
+    "supporting_passage_ids": [
+      "Yuddha 47:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why does Ravana call his people together for advice after Hanuman's visit to Lanka?",
+    "type": "causal",
+    "reference_answer": "Hanuman alone has wrecked the city, killed leading titans and spoken with Sita, and Rama is now advancing with an army of monkeys, so he wants a plan to defend the city.",
+    "supporting_passage_ids": [
+      "Yuddha 6:2",
+      "Yuddha 6:12"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How does Ravana describe the best kind of man when it comes to making decisions?",
+    "type": "thematic",
+    "reference_answer": "The best man consults experienced counsellors, friends, relatives and superiors and then acts with energy and God's help. One who decides alone is mediocre, and one who ignores the pros and cons is the worst.",
+    "supporting_passage_ids": [
+      "Yuddha 6:6",
+      "Yuddha 6:7",
+      "Yuddha 6:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How do Indrajita and Vibhishana disagree about facing Rama?",
+    "type": "comparison",
+    "reference_answer": "Indrajita calls his uncle a coward and boasts that he defeated Indra and can easily beat two mortals. Vibhishana calls him young and foolish, says no one can withstand Rama's arrows and urges that Sita be returned.",
+    "supporting_passage_ids": [
+      "Yuddha 15:2",
+      "Yuddha 15:7",
+      "Yuddha 15:9",
+      "Yuddha 15:10"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What does Vibhishana say is wrong with Indrajita?",
+    "type": "character",
+    "reference_answer": "He says he is young, immature, rash and foolish, cannot tell what is wise from what is not, and is really a hidden enemy of Ravana because he encourages him.",
+    "supporting_passage_ids": [
+      "Yuddha 15:9",
+      "Yuddha 15:10"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why did the world dry up after Indra killed Vritra?",
+    "type": "causal",
+    "reference_answer": "Indra, burdened with the guilt of killing a brahmin, fled and hid at the end of the worlds, so there was no rain.",
+    "supporting_passage_ids": [
+      "Uttara 86:2"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "How was Indra freed from the guilt of killing Vritra?",
+    "type": "event",
+    "reference_answer": "The gods performed the Horse Sacrifice for him. The guilt left his body and divided itself into four parts that went to live elsewhere.",
+    "supporting_passage_ids": [
+      "Uttara 86:4",
+      "Uttara 86:6",
+      "Uttara 86:8"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What kind of ruler was Vritra before he began his penance?",
+    "type": "character",
+    "reference_answer": "He was loyal, grateful and intelligent, and he ruled with care and integrity, so that the land gave everything in abundance without being farmed.",
+    "supporting_passage_ids": [
+      "Uttara 84:3",
+      "Uttara 84:4"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "Why does Lakshmana tell Rama the story of Vritra and Indra?",
+    "type": "causal",
+    "reference_answer": "He wants to persuade Rama to perform the Horse Sacrifice, which removes all sins, as it did for Indra.",
+    "supporting_passage_ids": [
+      "Uttara 84:2",
+      "Uttara 84:3",
+      "Uttara 86:11"
+    ],
+    "expect_not_in_text": false
+  },
+  {
+    "question": "What did Krishna teach Arjuna before the battle of Kurukshetra?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "Who were the five husbands of Draupadi?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "Which of Rama's brothers married Rukmini?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "What did Tulsidas write about Hanuman in the Hanuman Chalisa?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "How did Karna lose his armour and earrings?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  },
+  {
+    "question": "What sermon did the Buddha give at Sarnath?",
+    "type": "not_in_text",
+    "reference_answer": "",
+    "supporting_passage_ids": [],
+    "expect_not_in_text": true
+  }
+]

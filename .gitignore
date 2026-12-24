@@ -1,6 +1,12 @@
 .venv/
 .env
-data/
+# of the data folder only the test questions and the scripts of the experiments are shared; the rest holds the book's text, private logs or large models
+data/*
+!data/eval/
+!data/experiments/
+data/experiments/**
+!data/experiments/**/
+!data/experiments/**/*.py
 __pycache__/
 .pytest_cache/
 *.pyc
