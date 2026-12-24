@@ -45,8 +45,6 @@ Steps 1 to 5 are mostly downloading, about 9 GB.
     git clone https://github.com/manishnasarpuri/ramayan-multiagent.git
     cd ramayan-multiagent
 
-The repository is private at the moment, so the owner has to give you access first.
-
 **2. Install the Python packages**
 
     python3.11 -m venv .venv
