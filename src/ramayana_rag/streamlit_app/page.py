@@ -238,7 +238,7 @@ def show_heard() -> None:  # above everything else
     with st.container(border=True, key="heard"):  # stands out
         st.text_input("I heard this. Correct it if a name is wrong.", value=state.heard[1], key=f"corrected-{state.heard[0]}")  # can be changed
         with st.container(horizontal=True):  # side by side
-            st.button("Ask", key="ask-heard", icon=":material/send:", type="primary", on_click=ask_heard)  # go on
+            st.button("Ask", key="send-heard", icon=":material/send:", type="primary", on_click=ask_heard)  # go on; a name beginning with "ask-" would look like a question card
             st.button("Discard", key="forget-heard", on_click=forget_heard)  # never mind
 
 

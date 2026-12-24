@@ -312,7 +312,7 @@ def test_a_spoken_question_is_checked_before_it_is_asked(page, monkeypatch):  # 
     app.run()  # the recording arrives
     assert not app.exception and asked == [] and app.text_input[0].value == "Why did Ram leave?"  # shown, not asked
     app.text_input[0].set_value("Why did Rama leave?").run()  # correct it
-    app.button(key="ask-heard").click().run()  # ask
+    app.button(key="send-heard").click().run()  # ask
     assert not app.exception and asked[0][0] == "Why did Rama leave?" and not app.text_input  # the corrected words, and the box is gone
 
 
