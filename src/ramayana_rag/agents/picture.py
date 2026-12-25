@@ -47,7 +47,7 @@ class PictureAgent:  # one job: seeing
             result = Seen(*(" ".join(str(reply.get(key) or "").split()) for key in ("seen", "scene")))  # both on one line
         except (json.JSONDecodeError, AttributeError):  # not the expected JSON
             result = Seen("", "")  # as if nothing could be seen
-        question_log.step("Picture", f"Gemma sees: {result.seen or 'nothing it can describe'}", f"- probably: {result.scene or 'nothing from the Ramayana'}")  # for the report
+        question_log.step("Picture", f"The model sees: {result.seen or 'nothing it can describe'}", f"- probably: {result.scene or 'nothing from the Ramayana'}")  # for the report
         return result  # the orchestrator makes a question of it
 
     @staticmethod  # needs no instance state

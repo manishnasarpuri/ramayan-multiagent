@@ -11,6 +11,7 @@ import httpx  # HTTP client
 
 ANSWER_TIMEOUT = 300.0  # seconds without any news before giving up on an answer
 LISTEN_TIMEOUT = 240.0  # seconds; the first time, the helper program is made
+SWITCH_TIMEOUT = 45.0  # seconds; longer than the engine gives its connection test
 SHORT_TIMEOUT = 5.0  # seconds for everything that needs no model
 
 
@@ -80,6 +81,24 @@ def quick_state(base_url: str) -> tuple[bool, str]:  # can the switch be used
     return False, f"Getting ready: {status.get('chapters_noted', 0)} of {status.get('chapters', 0)} chapters"  # how far
 
 
+def model_state(base_url: str) -> tuple[str, str]:  # position of the switch
+    """Return which model writes the answers, local or openai, and its name; two empty texts when the engine cannot say."""
+    try:  # the engine may not be running
+        status = httpx.get(f"{base_url}/api/status", timeout=SHORT_TIMEOUT).json()  # the engine knows, the page does not guess
+        return status["model"], status["model_name"]  # both
+    except (httpx.HTTPError, ValueError, KeyError):  # no answer, or an engine that was started before there was a switch
+        return "", ""  # unknown
+
+
+def choose_model(base_url: str, wanted: str) -> tuple[bool, str]:  # the reader moved the switch
+    """Ask the engine to test the connection to a model and to use it; return whether it does, and a sentence for the reader."""
+    try:  # the engine may have stopped
+        reply = httpx.post(f"{base_url}/api/model", json={"model": wanted}, timeout=SWITCH_TIMEOUT).raise_for_status().json()  # takes a few seconds
+        return reply["done"], reply["message"]  # switched, or the reason
+    except (httpx.HTTPError, ValueError, KeyError):  # no usable answer
+        return False, "The app's engine did not answer. The model was not changed."  # say so
+
+
 def problems(base_url: str) -> list[str]:  # readiness check
     """Return a sentence for each thing that is not ready."""
     try:  # the API may not be running
@@ -89,7 +108,7 @@ def problems(base_url: str) -> list[str]:  # readiness check
     found = []  # what is missing
     if not status["index_ready"]:  # never built
         found.append("The search index has not been built.")  # say so
-    if not status["ollama_ok"]:  # model server down
+    if not status["ollama_ok"] and status.get("model", "local") == "local":  # model server down, and needed
         found.append("The model server is not reachable. Start Ollama.")  # say so
     return found  # empty when all is well
 

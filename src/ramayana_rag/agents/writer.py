@@ -19,14 +19,14 @@ class WriterAgent:  # one job: writing
         for line in self._answerer.lines(board.question, board.evidence, board.thoughtful, board.feelings, board.sides, board.teachings):  # as each is finished
             if line is START_AGAIN:  # the model had begun to repeat itself
                 board.trace.append("writer: repeated points, written again")  # for the page
-                question_log.note("Gemma began to repeat itself. What it wrote is thrown away, and it writes once more with a penalty for repeating.")  # why it takes longer
+                question_log.note("The model began to repeat itself. What it wrote is thrown away, and it writes once more with a penalty for repeating.")  # why it takes longer
                 board.draft = ""  # forget the first try
                 yield False  # what was shown does not count
                 continue  # wait for the second try
             board.draft = f"{board.draft}\n{line}" if board.draft else line  # the answer so far
             if not started:  # reading is over
-                question_log.step("Writer: read", f"Gemma has read the {'facts' if board.quick else 'paragraphs'} and written the first line")  # the longest wait
+                question_log.step("Writer: read", f"The model has read the {'facts' if board.quick else 'paragraphs'} and written the first line")  # the longest wait
                 started = True  # only once
             yield True  # something new
         lines = len(board.draft.splitlines())  # how many points
-        question_log.step("Writer: write", f"{lines} line{'s' if lines != 1 else ''} written{', as an explanation' if board.thoughtful else ''}")  # Gemma is done
+        question_log.step("Writer: write", f"{lines} line{'s' if lines != 1 else ''} written{', as an explanation' if board.thoughtful else ''}")  # the model is done

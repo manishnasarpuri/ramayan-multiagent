@@ -53,7 +53,7 @@ Exact words are found with word lists (BM25) in `index_sections/keywords.pkl`; t
 
 This is a decision, not an accident: one call of the language model for a new question keeps the cost low, and the same question always takes the same way, which can be tested. A language model that decides needs at least one more call for every decision.
 
-**Neural models in use:** Gemma 4 12B (writing, pictures), Qwen3-Embedding (meaning), bge-reranker (order), Qwen3-TTS (reading with feeling), and the speech recognition and voice of the Mac.
+**Neural models in use:** Gemma 4 12B, or a model of OpenAI after switching (writing, pictures), Qwen3-Embedding (meaning), bge-reranker (order), Qwen3-TTS (reading with feeling), and the speech recognition and voice of the Mac.
 
 ## The orchestrator and its agents
 
@@ -75,13 +75,34 @@ The agents do not talk to each other. Each leaves its result on a shared board (
 
 **Calls of the language model:** 1 for a new question, 2 with a picture, 2 for a follow-up such as "Why did he do that?", 0 for a repeated question. When the writer repeats itself, it writes a second time.
 
+## The switch between the local model and OpenAI
+
+The reader chooses at the top of the sidebar who writes. Every model call goes through one small part that passes it on to the chosen model, so the agents do not know the difference.
+
+![Who writes the answers](diagrams/5-switch.svg)
+
+| Part | Job | Code |
+|---|---|---|
+| **Switch** | remembers the choice, and moves only after a good connection test | `llm/model_choice.py` |
+| **OpenAI client** | sends the request, reads the reply piece by piece, explains every refusal in plain words | `llm/openai_client.py` |
+| **Local client** | the same for Gemma in Ollama | `llm/ollama_client.py` |
+
+- **The test asks for one word** instead of only looking whether the server is there, because an empty account is noticed only by a real request. For the local model it is enough that Ollama runs and has the model.
+- **No change in the middle of an answer:** the switch refuses while a question is being answered.
+- **The engine decides, the page only shows it.** After a failed test the switch goes back by itself.
+- **Every start begins with the local model,** so that nothing leaves the computer by accident.
+- **No silent change to the other model:** when OpenAI fails during an answer, the page says why and the reader decides.
+- **The key** is read from `.env` for every request, sent only to `api.openai.com`, and never written to a report. OpenAI's own error texts are not shown, because they may repeat a part of it.
+- **The memory of answers** keeps the two models apart.
+- **First trial, 2026-12-25, `gpt-6-luna`, 11 fixed paragraphs, no search:** connection test 2.3 s; a thoughtful answer 6.4 s, first line after 3.4 s; a follow-up 5.0 s. Gemma needed 19.0 s for the facts alone. Three whole questions with search, asked on the page: 12.3, 12.0 and 10.6 seconds, against about a minute with Gemma; a picture question 17.5 seconds, against 80. **Not measured yet:** quality on the test questions, and the real cost. The chapter notes are always written by the local model.
+
 ## What happens at the same time
 
 ![What happens at the same time](diagrams/4-together.svg)
 
 - **The searches** for the sides of a question.
 - **Coverage, Feeling and Wisdom** read the same paragraphs.
-- **Writer, Checker, Critic and Speaker:** every finished part is checked, shown and read aloud while Gemma writes the next one. The speaker's start in the picture is an estimate.
+- **Writer, Checker, Critic and Speaker:** every finished part is checked, shown and read aloud while the language model writes the next one. The speaker's start in the picture is an estimate.
 
 **What it brings, measured:** parallel searches save almost nothing on this Mac, 7.09 instead of 7.14 seconds for three of them, because 99% of a search is the reranker, and all searches share one graphics chip. Smaller batches save about 6%. On a machine with several chips the same code would gain more. Reading aloud during the writing is the real gain: in a test the voice began while Gemma was still writing.
 
@@ -106,7 +127,7 @@ The settings were chosen on these questions, so new questions may give a lower n
 
 ## Thoughtful answers
 
-The usual way in this app; a switch in the sidebar gives the facts alone. Gemma writes both in one call:
+The usual way in this app; a switch in the sidebar gives the facts alone. The language model writes both in one call:
 
 1. **The facts:** up to 8 numbered points, each with its source, asked for with exactly the same words as a plain list.
 2. **The story, made of these facts:** "The story", "The deeper reason", "What stays with us" (a small scene from life today, marked on the page as an interpretation) and "A question for you".
@@ -136,7 +157,7 @@ The sample is small, and 12 of the 24 questions were known while the instruction
   - It runs as a program of its own that starts with the click and ends after the last part, so its memory is free again. The first part plays after 5 to 10 seconds, while the next ones are being made.
   - **Memory, measured with everything loaded:** Gemma 9.0 GB, the engine with the search models 4.4 GB, the voice 4.0 GB at its peak; 17% of the memory of a 24 GB Mac stayed free. Without a limit on the memory it keeps, the voice alone took 12.3 GB.
   - **Limits:** only on Macs with an Apple chip. Names such as Kaikeyi may be said wrongly. Whether every part sounds like the same woman was not measured.
-- **The voice of the Mac:** "Tara" (Indian English, female) reads while Gemma is still writing, and always when the voice model is missing; "Samantha" when Tara is not installed (`streamlit_app/speech.py`). On other computers nothing can be read aloud yet.
+- **The voice of the Mac:** "Tara" (Indian English, female) reads while the answer is still being written, and always when the voice model is missing; "Samantha" when Tara is not installed (`streamlit_app/speech.py`). On other computers nothing can be read aloud yet.
 - **Speaking a question:** the microphone in the question box records, and the speech recognition of macOS 26 turns it into text, on the Mac itself and in Indian English (`voice/listen.swift`, `voice/listener.py`). Nothing is downloaded and no language model is used. A small helper program is compiled the first time, which takes a few seconds and needs Apple's command line tools.
 - **Names:** the Mac does not know most names of the Ramayana. `voice/names.py` compares every word the book never uses with the names of the book, by sound: "Keiki" becomes Kaikeyi. The page shows "I heard this" before it asks, so that a wrong name costs no minute.
 - **Test, 2026-12-24:** four questions full of names, each spoken by three Indian voices of the Mac: 8 of 12 could be asked as they were, 4 needed a correction (Mainaka twice, Kumbhakarna, and "dramas exile" for "Rama's exile"). About 0.2 seconds each. A real person's voice has not been tried.

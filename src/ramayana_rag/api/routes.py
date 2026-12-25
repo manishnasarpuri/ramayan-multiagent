@@ -13,7 +13,7 @@ from fastapi import APIRouter, HTTPException  # router and error type
 from fastapi.responses import StreamingResponse  # stream replies
 
 from ramayana_rag import question_log  # explains what happens
-from ramayana_rag.api.schemas import AskRequest, ChapterResponse, HearRequest, HearResponse, PassageResponse, StatusResponse  # request and reply models
+from ramayana_rag.api.schemas import AskRequest, ChapterResponse, HearRequest, HearResponse, ModelRequest, ModelResponse, PassageResponse, StatusResponse  # request and reply models
 from ramayana_rag.api.streaming import format_event, on_one_thread  # SSE frame builder and single-thread runner
 from ramayana_rag.llm.errors import LLMUnavailableError  # raised when the model server cannot be reached
 from ramayana_rag.llm.model_lock import MODEL_LOCK  # the lock every model call shares
@@ -21,7 +21,6 @@ from ramayana_rag.voice.listener import CannotListen  # says why a recording was
 
 PASSAGE_RANGE = re.compile(r"^(.+ \d+):(\d+)-(\d+)$")  # an id such as 'Yuddha 9:9-10'
 MAX_RANGE = 50  # paragraphs returned for one range
-MODEL_DOWN = "The model server is not reachable. Start Ollama and ask again."  # shown when the model cannot answer
 FAILED = "Something went wrong while answering. Please try again."  # shown for any other failure
 LOGGER = logging.getLogger(__name__)  # server log
 
@@ -38,7 +37,7 @@ def find_passage(passage_id: str, lookup: Callable[[str], str | None]) -> str | 
     return None if None in texts else "\n\n".join(texts)  # all of them, or nothing
 
 
-def build_router(agent, status_source: Callable[[], dict], passage_lookup: Callable[[str], str | None], hear: Callable[[bytes], str] | None = None) -> APIRouter:  # builds the routes
+def build_router(agent, status_source: Callable[[], dict], passage_lookup: Callable[[str], str | None], hear: Callable[[bytes], str] | None = None, choose: Callable[[str], tuple[bool, str]] | None = None) -> APIRouter:  # builds the routes
     """Return a router whose endpoints use the given collaborators."""
     router = APIRouter()  # collects the endpoints
     asking: set[object] = set()  # one mark per question that is being answered or waiting
@@ -61,9 +60,9 @@ def build_router(agent, status_source: Callable[[], dict], passage_lookup: Calla
                     for name, payload in agent.stream(request.question, request.kanda, request.conversation, request.quick, request.picture, request.thoughtful):  # progress then result
                         data = asdict(payload) if name == "final" else {"text": payload}  # answer record or status text
                         yield format_event(name, data)  # one frame
-                except LLMUnavailableError:  # the model server is down
-                    question_log.problem("The model server Ollama cannot be reached. Start it and ask again.")  # in the report
-                    yield format_event("error", {"text": MODEL_DOWN})  # say what to do
+                except LLMUnavailableError as error:  # the model cannot be used
+                    question_log.problem(f"{error.advice} ({error})")  # in the report
+                    yield format_event("error", {"text": error.advice})  # say what to do
                 except Exception as error:  # anything else must not leave the page waiting
                     question_log.problem(f"The program failed: {type(error).__name__}: {error}. Details follow in the terminal.")  # in the report
                     LOGGER.exception("answering failed")  # full details stay in the server log
@@ -72,6 +71,12 @@ def build_router(agent, status_source: Callable[[], dict], passage_lookup: Calla
                     asking.discard(mark)  # no longer waiting
 
         return StreamingResponse(on_one_thread(events()), media_type="text/event-stream")  # SSE reply
+
+    @router.post("/api/model", response_model=ModelResponse)  # the switch on the page
+    def model(request: ModelRequest) -> ModelResponse:  # takes as long as the connection test
+        """Test the connection to a model and use it when the test is good; otherwise say why not."""
+        done, message = choose(request.model) if choose else (False, "This engine has only one model.")  # switched, or a reason
+        return ModelResponse(done=done, message=message)  # for the page
 
     @router.post("/api/hear", response_model=HearResponse)  # a spoken question
     def heard(request: HearRequest) -> HearResponse:  # quick, and without the language model

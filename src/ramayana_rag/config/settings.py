@@ -18,6 +18,9 @@ class Settings:  # holds every tunable value in one place
     generator_model: str = os.environ.get("RAG_MODEL", "gemma4:12b-it-qat")  # answering model, overridable for comparisons  # model that writes answers
     judge_model: str = os.environ.get("RAG_JUDGE_MODEL", os.environ.get("RAG_MODEL", "gemma4:12b-it-qat"))  # judging model, defaults to the answering model  # model that judges evidence and claims; same model as the generator
     ollama_url: str = "http://localhost:11434"  # local Ollama server address
+    openai_model: str = os.environ.get("RAG_OPENAI_MODEL", "gpt-6-luna")  # used only after the reader has switched to OpenAI
+    openai_effort: str = os.environ.get("RAG_OPENAI_EFFORT", "low")  # how much that model thinks before it writes; more is slower and costs more
+    key_file: Path = PROJECT_ROOT / ".env"  # holds the OpenAI key; never part of the repository
     ollama_context_tokens: int = int(os.environ.get("RAG_CONTEXT_TOKENS", "26624"))  # context window requested per call; Ollama's default of 4096 cut long prompts silently
     written_answer: bool = os.environ.get("RAG_WRITTEN_ANSWER", "0") == "1"  # turn the key points into text; slower, and no more accurate when tested
     evidence_words: int = int(os.environ.get("RAG_EVIDENCE_WORDS", "8000"))  # most words of the book put in one prompt

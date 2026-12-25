@@ -45,7 +45,7 @@ def make_client(agent=None, status=None, lookup=None):  # builds an app with fak
 def test_status_shape():  # the status route returns both flags
     """The status body has index_ready and ollama_ok."""
     body = make_client().get("/api/status").json()  # call the route
-    assert body == {"index_ready": True, "ollama_ok": True, "busy": False, "chapters_noted": 0, "chapters": 0, "quick_ready": False}  # exact shape
+    assert body == {"index_ready": True, "ollama_ok": True, "busy": False, "chapters_noted": 0, "chapters": 0, "quick_ready": False, "model": "local", "model_name": ""}  # exact shape
 
 
 def test_status_reports_ollama_down():  # review focus 4
@@ -164,3 +164,21 @@ def test_a_recording_becomes_text_or_a_reason():  # spoken questions
     good, silent, broken = (api.post("/api/hear", json={"recording": text}) for text in ("UklGRg==", "AAAA", "?"))  # RIFF, zeros, and no base64
     assert good.json() == {"text": "Who was Manthara?"} and (silent.status_code, silent.json()["detail"]) == (422, "I did not hear any words.")  # words, or why not
     assert broken.status_code == 422 and make_client().post("/api/hear", json={"recording": "UklGRg=="}).status_code == 422  # unusable, and an engine without ears
+
+
+def test_the_switch_of_the_model():  # the page moves it
+    tried = []  # what was wanted
+    def choose(wanted):  # stands in for the real switch
+        tried.append(wanted)  # remember
+        return wanted == "local", "words"  # OpenAI does not work here
+    api = TestClient(create_app(FakeAgent(), lambda: {}, lambda place: None, choose=choose))  # with a switch
+    assert api.post("/api/model", json={"model": "openai"}).json() == {"done": False, "message": "words"}  # with the reason
+    assert api.post("/api/model", json={"model": "local"}).json()["done"] and tried == ["openai", "local"]  # switched
+    assert api.post("/api/model", json={"model": "other"}).status_code == 422 and len(tried) == 2  # unknown models are not tried
+    assert make_client().post("/api/model", json={"model": "openai"}).json()["done"] is False  # an engine without a switch
+
+
+def test_the_advice_of_the_model_reaches_the_page():  # such as an empty account
+    from ramayana_rag.llm.errors import LLMUnavailableError  # with advice
+    text = make_client(BrokenAgent(LLMUnavailableError("429", "There is no credit left."))).post("/api/ask", json={"question": "q"}).text  # ask
+    assert "There is no credit left." in text and "Ollama" not in text  # the right advice

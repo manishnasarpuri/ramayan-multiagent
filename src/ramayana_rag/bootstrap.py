@@ -21,7 +21,7 @@ from ramayana_rag.agents.orchestrator import Orchestrator  # the orchestrator
 from ramayana_rag.agents.wisdom import WisdomAgent  # finds teachings
 from ramayana_rag.agents.writer import WriterAgent  # writes the answer
 from ramayana_rag.config.settings import Settings  # paths, models and limits
-from ramayana_rag.domain.protocols import Embedder  # type of the injectable embedder
+from ramayana_rag.domain.protocols import ChatModel, Embedder  # types of the injectable parts
 from ramayana_rag.indexing.builder import IndexBuilder  # writes all three stores
 from ramayana_rag.indexing.embedder import SentenceTransformerEmbedder  # real embedder
 from ramayana_rag.indexing.keyword_index import BM25KeywordIndex  # real keyword index
@@ -34,7 +34,10 @@ from ramayana_rag.ingestion.downloader import Downloader  # fetches and caches t
 from ramayana_rag.ingestion.pipeline import IngestionPipeline  # orders the ingestion steps
 from ramayana_rag.ingestion.shastri_cleaner import clean_shastri  # strips front matter and page furniture
 from ramayana_rag.ingestion.shastri_parser import parse_shastri  # finds kandas, chapters and paragraphs
+from ramayana_rag.llm.errors import LLMUnavailableError  # a connection test that failed
+from ramayana_rag.llm.model_choice import LOCAL, OPENAI, ChosenModel, ModelChoice  # the switch between the models
 from ramayana_rag.llm.ollama_client import OllamaChatModel, httpx_post  # real chat model and transport
+from ramayana_rag.llm.openai_client import OpenAIChatModel, read_key  # the other chat model
 from ramayana_rag.retrieval.aliases import ALIASES  # spellings used in questions
 from ramayana_rag.retrieval.hierarchical import HierarchicalSearch  # chapters, then sections, then paragraphs
 from ramayana_rag.retrieval.reranker import CrossEncoderReranker  # puts texts in order
@@ -61,9 +64,35 @@ def _steadier_model(settings: Settings) -> OllamaChatModel:  # for a second try
                            options={"temperature": 0.2, "repeat_penalty": 1.1, "seed": 1, "num_predict": 1500})  # a little chance, and a cost for repeating
 
 
-def build_conversations(settings: Settings) -> ConversationAgent:  # composition root for the engine
+def _openai_model(settings: Settings) -> OpenAIChatModel:  # used only after the switch
+    """Return the client for OpenAI; the key is read when it is needed."""
+    return OpenAIChatModel(settings.openai_model, lambda: read_key(settings.key_file), settings.openai_effort)  # sends nothing yet
+
+
+def _test_ollama(settings: Settings) -> None:  # before switching back
+    """Raise when the local model cannot be used."""
+    try:  # the server may be down
+        reply = httpx.get(settings.ollama_url.rstrip("/") + "/api/tags", timeout=5.0)  # a quick list-models call
+        installed = {model["name"] for model in reply.raise_for_status().json()["models"]}  # what is there
+    except (httpx.HTTPError, ValueError, KeyError) as error:  # no answer, or a strange one
+        raise LLMUnavailableError(f"Ollama: {error}") from error  # with the usual advice
+    if settings.generator_model not in installed:  # the server runs, but without the model
+        raise LLMUnavailableError("model missing", f"The model {settings.generator_model} is not installed in Ollama.")  # say so
+
+
+def build_choice(settings: Settings) -> ModelChoice:  # one for the whole engine
+    """Return the switch between the local model and OpenAI, with a connection test for each."""
+    return ModelChoice({LOCAL: settings.generator_model, OPENAI: settings.openai_model}, {LOCAL: lambda: _test_ollama(settings), OPENAI: _openai_model(settings).test})  # starts with the local one
+
+
+def _switched(settings: Settings, choice: ModelChoice | None, local: OllamaChatModel) -> ChatModel:  # for every step of answering
+    """Return a model that follows the switch, or the local one when there is no switch."""
+    return ChosenModel(choice, {LOCAL: local, OPENAI: _openai_model(settings)}) if choice else local  # tests and measurements use no switch
+
+
+def build_conversations(settings: Settings, choice: ModelChoice | None = None) -> ConversationAgent:  # composition root for the engine
     """Return the agent wrapped with a memory of recent questions."""
-    return ConversationAgent(build_agent(settings), Rewriter(_chat_model(settings)))  # memory around the usual steps
+    return ConversationAgent(build_agent(settings, choice), Rewriter(_switched(settings, choice, _chat_model(settings))), lambda: choice.name if choice else settings.generator_model)  # memory around the usual steps
 
 
 def build_search(settings: Settings) -> HierarchicalSearch:  # also used alone, to test the search
@@ -74,11 +103,11 @@ def build_search(settings: Settings) -> HierarchicalSearch:  # also used alone, 
                               NoteStore(settings.notes_file), settings.index_dir, settings.evidence_words, settings.chapter_words)  # facts and limits
 
 
-def build_agent(settings: Settings) -> Orchestrator:  # composition root for answering
+def build_agent(settings: Settings, choice: ModelChoice | None = None) -> Orchestrator:  # composition root for answering
     """Create every agent and return the team."""
-    chat = _chat_model(settings)  # used by the writer, and for pictures
+    chat = _switched(settings, choice, _chat_model(settings))  # used by the writer, and for pictures
     words = BM25KeywordIndex(settings.index_dir / KEYWORD_FILE).words()  # every word of the book
-    return Orchestrator(ResearchAgent(build_search(settings)), CoverageAgent(words), WriterAgent(Answerer(chat, settings.written_answer, _steadier_model(settings))), CheckerAgent(), PictureAgent(chat), FeelingAgent(), CriticAgent(JsonParentStore(settings.index_dir / PARENT_FILE).get), WisdomAgent())  # one job each
+    return Orchestrator(ResearchAgent(build_search(settings)), CoverageAgent(words), WriterAgent(Answerer(chat, settings.written_answer, _switched(settings, choice, _steadier_model(settings)))), CheckerAgent(), PictureAgent(chat), FeelingAgent(), CriticAgent(JsonParentStore(settings.index_dir / PARENT_FILE).get), WisdomAgent())  # one job each
 
 
 def _probe_ollama(url: str) -> bool:  # default reachability check
@@ -89,7 +118,7 @@ def _probe_ollama(url: str) -> bool:  # default reachability check
         return False  # report down instead of raising
 
 
-def build_status_source(settings: Settings, probe: Callable[[str], bool] = _probe_ollama) -> Callable[[], dict]:  # status for the UI
+def build_status_source(settings: Settings, probe: Callable[[str], bool] = _probe_ollama, choice: ModelChoice | None = None) -> Callable[[], dict]:  # status for the UI
     """Return a function that reports whether the index and the model server are ready."""
 
     notes = NoteStore(settings.notes_file)  # grows while the notes command runs
@@ -99,7 +128,8 @@ def build_status_source(settings: Settings, probe: Callable[[str], bool] = _prob
         """Return the readiness flags."""
         index_ready = (settings.index_dir / PARENT_FILE).exists()  # the parent file is written last by the builder
         noted = notes.places()  # chapters with notes
-        return {"index_ready": index_ready, "ollama_ok": probe(settings.ollama_url), "chapters_noted": len(noted), "chapters": len(chapters), "quick_ready": bool(chapters) and chapters <= noted}  # plain flags, no traceback
+        return {"index_ready": index_ready, "ollama_ok": probe(settings.ollama_url), "chapters_noted": len(noted), "chapters": len(chapters), "quick_ready": bool(chapters) and chapters <= noted,  # plain flags, no traceback
+                "model": choice.current if choice else LOCAL, "model_name": choice.name if choice else settings.generator_model}  # who writes the answers
 
     return status  # the closure the API layer will call
 

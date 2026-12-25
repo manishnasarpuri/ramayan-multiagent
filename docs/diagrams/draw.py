@@ -8,8 +8,8 @@ from pathlib import Path  # where the files go
 HERE = Path(__file__).parent  # the pictures lie beside this script
 FONT = "Avenir Next, Segoe UI, Helvetica, Arial, sans-serif"  # already on the computer
 INK, SOFT, LINE = "#12303A", "#46626B", "#5B7680"  # text, small text, arrows
-KINDS = {"plain": ("#FFFFFF", "#B9CBC9"), "code": ("#E3F1EF", "#0B6B75"), "gemma": ("#FCE9C4", "#D98A12"), "store": ("#E6ECF7", "#5570A8"), "end": ("#DFF0DD", "#4C8A46"), "ask": ("#F9E3DD", "#C8452D")}  # fill and border by meaning
-LEGEND = {"code": "Program code", "gemma": "Gemma, the language model (gemma4:12b-it-qat)", "store": "Stored on this Mac", "end": "Result", "ask": "Decision"}  # what the colours say
+KINDS = {"plain": ("#FFFFFF", "#B9CBC9"), "cloud": ("#F0E8F6", "#7A5299"), "code": ("#E3F1EF", "#0B6B75"), "gemma": ("#FCE9C4", "#D98A12"), "store": ("#E6ECF7", "#5570A8"), "end": ("#DFF0DD", "#4C8A46"), "ask": ("#F9E3DD", "#C8452D")}  # fill and border by meaning
+LEGEND = {"code": "Program code", "gemma": "Language model", "store": "Stored on this Mac", "end": "Result", "ask": "Decision", "cloud": "Outside this Mac"}  # what the colours say
 
 
 def width(text: str, size: float) -> float:  # good enough for a check
@@ -50,6 +50,8 @@ class Picture:  # one file
 
     def check(self) -> None:  # nothing may overlap
         """Stop with a message when an arrow crosses a box or another arrow, or two boxes overlap."""
+        if width(self.says, 14) > self.w - 56:  # the sentence below the heading sticks out
+            raise ValueError(f"{self.name}: the sentence below the heading is too wide")  # make it shorter
         rects = {k: b[:4] for k, b in self.boxes.items()}  # places only
         keys = list(rects)  # to compare each pair once
         for i, a in enumerate(keys):  # every box
@@ -125,7 +127,7 @@ def ingestion() -> Picture:  # the first step of all
 
 def agents() -> Picture:  # for the first minute of an explanation
     """The whole app: what comes in, who works on it, and what goes on at the same time."""
-    p = Picture("2-agents", "2. The orchestrator and its agents", "Speak, type or show a picture. Coverage, Feeling and Wisdom work at the same time, and so do Writer, Checker, Critic and Speaker. Only the yellow ones use the language model.", 1340, 560)  # wide
+    p = Picture("2-agents", "2. The orchestrator and its agents", "Coverage, Feeling and Wisdom work at the same time, and so do Writer, Checker, Critic and Speaker. Yellow: the language model, which is Gemma or OpenAI.", 1340, 560)  # wide
     p.box("speak", 28, 130, 130, 76, "Speak", ("microphone",), "plain")  # first way in
     p.box("type", 28, 236, 130, 76, "Type", ("a question",), "plain")  # second way in
     p.box("show", 28, 342, 130, 76, "Show", ("a picture",), "plain")  # third way in
@@ -187,9 +189,26 @@ def together() -> Picture:  # what asynchronous means here
     return p  # ready
 
 
+def switch() -> Picture:  # who writes
+    """How the reader changes between the local model and OpenAI."""
+    p = Picture("5-switch", "5. Who writes the answers: the switch", "The switch moves only after a good connection test. Search, checks and voice stay on this Mac in both positions.", 1180, 400)  # wide
+    p.box("page", 28, 160, 166, 90, "Switch on the page", ("Local or OpenAI",), "plain")  # the reader's click
+    p.box("test", 222, 160, 190, 90, "Connection test", ("Does it answer? Key,", "credit, model, internet"), "ask")  # before anything changes
+    p.box("no", 222, 300, 190, 56, "Stays as it was", ("and says why",), "end")  # nothing breaks
+    p.box("now", 466, 160, 180, 90, "Model in use", ("every start begins", "with Local"), "code")  # one for the engine
+    p.box("team", 466, 300, 180, 56, "Writer, pictures,", ("follow-up questions",), "code")  # who needs a model
+    p.box("fork", 690, 98, 14, 214, "", (), "code")  # one of two ways
+    p.box("local", 748, 98, 404, 90, "Local: Gemma 4 12B in Ollama", ("runs on this Mac, costs nothing, works offline;", "about a minute for an answer"), "gemma")  # the usual way
+    p.box("cloud", 748, 222, 404, 90, "OpenAI: gpt-6-luna", ("question, picture and passages are sent to OpenAI;", "costs a little, about 12 seconds for an answer"), "cloud")  # the other way
+    p.arrow(p.side("page", "r"), p.side("test", "l")); p.arrow(p.side("test", "b"), p.side("no", "t"), label="no", at=(334, 280)); p.arrow(p.side("test", "r"), p.side("now", "l"), label="yes", at=(438, 196))  # the test decides
+    p.arrow(p.side("team", "t"), p.side("now", "b")); p.arrow(p.side("now", "r"), (690, 205))  # every call goes through it
+    p.arrow((704, 143), (748, 143)); p.arrow((704, 267), (748, 267))  # to one of them
+    return p  # ready
+
+
 def main() -> None:  # writes everything
     """Write the pictures and the page that holds all of them."""
-    pictures = [make() for make in (ingestion, agents, levels, together)]  # in reading order
+    pictures = [make() for make in (ingestion, agents, levels, together, switch)]  # in reading order
     for p in pictures:  # one file each
         (HERE / f"{p.name}.svg").write_text(p.svg(), encoding="utf-8")  # beside this script
         print(p.name, "no crossings,", len(p.boxes), "boxes,", len(p.arrows), "arrows")  # what was checked
@@ -197,8 +216,8 @@ def main() -> None:  # writes everything
     page = f"""<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ramayana Multimodal RAG: Overview</title>
 <style>body{{font-family:{FONT};margin:0;color:{INK};background:#F2F6F5}}main{{max-width:1180px;margin:0 auto;padding:32px 20px}}h1{{margin:0 0 4px}}p{{color:{SOFT};margin:0 0 24px}}figure{{margin:0 0 24px}}svg{{display:block;width:100%;height:auto;border:1px solid #D3E0DE;border-radius:14px}}@media(max-width:760px){{figure{{overflow-x:auto}}svg{{min-width:760px}}}}@media print{{figure{{break-inside:avoid}}}}</style></head>
-<body><main><h1>Ramayana Multimodal RAG: Overview</h1><p>How the book is prepared, the agents, the search that the research agent uses, and what happens at the same time. Drawn by docs/diagrams/draw.py.</p>
-<p><b>Models, all on this Mac:</b> Gemma 4 12B (gemma4:12b-it-qat, in Ollama) looks at pictures and writes; Qwen3-Embedding-0.6B searches by meaning; bge-reranker-v2-m3 puts the results in order.</p>
+<body><main><h1>Ramayana Multimodal RAG: Overview</h1><p>How the book is prepared, the agents, the search that the research agent uses, and what happens at the same time, and who writes the answers. Drawn by docs/diagrams/draw.py.</p>
+<p><b>Models:</b> Gemma 4 12B (gemma4:12b-it-qat, in Ollama) looks at pictures and writes, unless the reader has switched to OpenAI (gpt-6-luna). All others run on this Mac: Qwen3-Embedding-0.6B searches by meaning; bge-reranker-v2-m3 puts the results in order.</p>
 {figures}
 </main></body></html>
 """  # self-contained

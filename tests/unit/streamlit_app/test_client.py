@@ -35,3 +35,17 @@ def test_quick_state(monkeypatch):  # ready, on the way, or no engine
     assert client.quick_state("http://x") == (False, "Getting ready: 3 of 7 chapters")  # how far
     status["quick_ready"] = True  # finished
     assert client.quick_state("http://x")[0]  # can be used
+
+
+def test_the_switch_of_the_model(monkeypatch):  # position, result, and an engine that does not answer
+    status = {"index_ready": True, "ollama_ok": False, "model": "openai", "model_name": "gpt"}  # Ollama is not needed now
+    monkeypatch.setattr(client.httpx, "get", lambda url, timeout: httpx.Response(200, json=status))  # no server
+    assert client.model_state("http://x") == ("openai", "gpt") and client.problems("http://x") == []  # so nothing is wrong
+    status["model"] = "local"  # now it is
+    assert client.problems("http://x") == ["The model server is not reachable. Start Ollama."]  # say so
+    del status["model"]  # an older engine
+    assert client.model_state("http://x") == ("", "")  # unknown
+    request = httpx.Request("POST", "http://x")  # needed by the reply
+    replies = [httpx.Response(200, json={"done": True, "message": "ok"}, request=request), httpx.Response(404, json={}, request=request)]  # good, and an older engine
+    monkeypatch.setattr(client.httpx, "post", lambda url, json, timeout: replies.pop(0))  # no server
+    assert client.choose_model("http://x", "openai") == (True, "ok") and not client.choose_model("http://x", "openai")[0]  # both

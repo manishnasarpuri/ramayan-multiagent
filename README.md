@@ -1,6 +1,6 @@
 # Ask the Ramayana: Multimodal
 
-The second version of the Ramayana app. It answers questions about the Valmiki Ramayana from Hari Prasad Shastri's translation, names the place in the book for every fact, and runs completely on your own computer.
+The second version of the Ramayana app. It answers questions about the Valmiki Ramayana from Hari Prasad Shastri's translation, names the place in the book for every fact, and runs completely on your own computer, unless you switch it to OpenAI.
 
 **New compared with the first version**
 
@@ -13,7 +13,7 @@ The second version of the Ramayana app. It answers questions about the Valmiki R
 
 ![The orchestrator and its agents](docs/diagrams/2-agents.svg)
 
-**What to expect.** An answer takes about a minute. In a small test 15 of 20 answers were complete and 4 of 20 had a wrong statement, so check the sources when it matters. More in the [design](docs/design.md).
+**What to expect.** An answer takes about a minute with the local model, and about 12 seconds with OpenAI. In a small test with the local model 15 of 20 answers were complete and 4 of 20 had a wrong statement, so check the sources when it matters. More in the [design](docs/design.md).
 
 ## Before you start
 
@@ -22,7 +22,7 @@ The second version of the Ramayana app. It answers questions about the Valmiki R
 | **A Mac with an Apple chip** (M1 or newer) | Built and tested on an M5 Mac with macOS 26. Windows and Linux have not been tried. |
 | **24 GB of memory** | That is what it was tested with. The app wants about 14 GB free when it starts. With 16 GB it has not been tried and may be very slow. |
 | **About 15 GB of free disk space** | Models about 10.5 GB, Python packages about 2 GB, the text and its index about 100 MB. |
-| **Internet, for the setup only** | About 12 GB is downloaded once. Afterwards the app works offline. |
+| **Internet, for the setup only** | About 12 GB is downloaded once. Afterwards the app works offline, except with OpenAI. |
 | **Python 3.11** | Other versions have not been tried. |
 | **[Ollama](https://ollama.com)** | Runs the language model on your computer. Tested with version 0.40. |
 | **Git** | To get the code. |
@@ -87,9 +87,9 @@ Without it, the voice of the Mac reads the answers.
 
 ## Use it
 
-**New here?** The [guide with pictures](docs/guide/how-to-use.pdf) (PDF, 13 pages) and the [video](docs/guide/how-to-use.mp4) (under 3 minutes, with voice and captions) show every step.
+**New here?** The [guide with pictures](docs/guide/how-to-use.pdf) (PDF, 14 pages) and the [video](docs/guide/how-to-use.mp4) (3¼ minutes, with voice and captions) show every step.
 
-**How does it work inside?** Two videos with voice and captions explain it: [preparing the book](docs/guide/1-preparing-the-book.mp4) (3½ minutes) and [from question to answer](docs/guide/2-from-question-to-answer.mp4) (4½ minutes).
+**How does it work inside?** Two videos with voice and captions explain it: [preparing the book](docs/guide/1-preparing-the-book.mp4) (3½ minutes) and [from question to answer](docs/guide/2-from-question-to-answer.mp4) (a little over 5 minutes).
 
 In the Terminal, inside the project folder:
 
@@ -101,6 +101,7 @@ The Terminal then explains what the app does with every question: how it was und
 
 **With VS Code:** open the project folder and press Cmd+Shift+B. This starts the app in the VS Code terminal.
 
+- **Who writes the answers**, at the top of the sidebar: *Local* (Gemma on your computer, the usual way) or *OpenAI*. See [below](#using-openai-instead-of-the-local-model).
 - Type a question, or click one on the map or under a character.
 - Use full names in the first question. After that, "he", "she" and "that" are understood.
 - **Limit to a book** in the sidebar searches only one of the seven books.
@@ -114,11 +115,28 @@ The Terminal then explains what the app does with every question: how it was und
 - **Quick answer** in the sidebar reads the notes instead of the full text. Use it for the main story; for exact numbers and less known names, leave it off.
 - Conversations are not saved. They are gone when you reload the page or stop the app.
 
+## Using OpenAI instead of the local model
+
+This is optional. OpenAI's model takes over the writing, the pictures and the follow-up questions; the search, the checks and the voice stay on your computer. A first trial worked and was much faster than the local model, but how good its answers are has not been measured.
+
+1. Make an API key on [platform.openai.com](https://platform.openai.com) and add credit. A ChatGPT subscription does not include this.
+2. Copy `.env.example` to `.env` in the project folder and write your key behind `OPENAI_API_KEY=`. Keep the file to yourself; it is never uploaded.
+3. Click **OpenAI** at the top of the sidebar.
+
+The app first asks OpenAI for one word. Only when the internet, the key, the model and the credit are all in order does the switch move; otherwise it stays where it was and says what is wrong. This test costs a small part of a cent. No restart is needed after you change the key.
+
+- **What it costs:** about 0.2 cents for a question with `gpt-6-luna`, estimated from the prices of December 2026.
+- **What is sent:** your question, a picture if you add one, earlier questions and answers for a follow-up, and the passages that were found.
+- **After every start** the app is back on *Local*, so nothing is sent by accident.
+- "How I answered" shows which model wrote an answer.
+
 ## If something goes wrong
 
 | What you see | What to do |
 |---|---|
 | "The model server is not reachable" | Start Ollama: open its app, or run `brew services start ollama`. |
+| The switch does not move to OpenAI | Read the message below it: it says whether the key, the credit, the model or the internet is the reason. |
+| "Restart the app to use this switch" | Stop the app with Ctrl+C and start it again. |
 | "The search index has not been built" | Run step 4. |
 | An answer is wrong or incomplete | Look in `data/logs/questions.log`: was the right chapter found, chosen and read? If not, ask again with the full names or limit the question to a book. |
 | "The app's engine is not reachable" | Wait half a minute after starting, longer the first time, then reload the page. |
@@ -131,7 +149,7 @@ The Terminal then explains what the app does with every question: how it was und
 
 ## Your data
 
-The language model and the search models run on your computer, and the page can only be opened from it. Your questions are not sent to any online service.
+The language model and the search models run on your computer, and the page can only be opened from it. With *Local*, your questions are not sent to any online service. With *OpenAI*, your question, picture, and passages of the book go to OpenAI. By its own [statement](https://developers.openai.com/api/docs/guides/your-data) it does not train on them unless you agree, and keeps them for up to 30 days.
 
 The app keeps a report on every question in `data/logs/questions.log`, with the question itself but not the answer. It holds at most about 4 MB; the oldest reports are dropped. To switch it off, start the app with `RAG_QUESTION_LOG=off` in front of the command. You can delete the file at any time while the app is stopped.
 
@@ -169,7 +187,8 @@ Run them with `.venv/bin/python`.
 
 | Job | Model | Change it with |
 |---|---|---|
-| Answering | `gemma4:12b-it-qat` | `RAG_MODEL` |
+| Answering, Local | `gemma4:12b-it-qat` | `RAG_MODEL` |
+| Answering, OpenAI | `gpt-6-luna` | `RAG_OPENAI_MODEL`; how much it thinks: `RAG_OPENAI_EFFORT` |
 | Search by meaning | `Qwen/Qwen3-Embedding-0.6B` | `RAG_EMBED_MODEL`, then build again |
 | Putting results in order | `BAAI/bge-reranker-v2-m3` | `RAG_RERANK_MODEL` |
 

@@ -9,8 +9,8 @@ from fastapi import FastAPI  # the application class
 from ramayana_rag.api.routes import build_router  # endpoints
 
 
-def create_app(agent, status_source: Callable[[], dict], passage_lookup: Callable[[str], str | None], hear: Callable[[bytes], str] | None = None) -> FastAPI:  # the factory
+def create_app(agent, status_source: Callable[[], dict], passage_lookup: Callable[[str], str | None], hear: Callable[[bytes], str] | None = None, choose: Callable[[str], tuple[bool, str]] | None = None) -> FastAPI:  # the factory
     """Return the app with its routes attached to the given collaborators."""
     app = FastAPI(title="Ramayana RAG")  # the application object
-    app.include_router(build_router(agent, status_source, passage_lookup, hear))  # attach the endpoints
+    app.include_router(build_router(agent, status_source, passage_lookup, hear, choose))  # attach the endpoints
     return app  # ready for uvicorn or a test client

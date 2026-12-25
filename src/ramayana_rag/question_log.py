@@ -52,10 +52,10 @@ def open_log(path: Path | None) -> None:  # called once, when the engine starts
         LOG.addHandler(handler)  # use it
 
 
-def begin(question: str, kanda: str | None, quick: bool) -> None:  # stage 3
+def begin(question: str, kanda: str | None, quick: bool, model: str = "") -> None:  # stage 3
     """Report a new question and start its clock."""
     _clock.restart()  # times count from now
-    LOG.info("\n%s\nQUESTION  %s\n%s%s, %s, asked at %s", "=" * WIDTH, " ".join(question.split()), " " * 10, f"only {kanda}" if kanda else "all books", "Quick answer" if quick else "full answer", time.strftime("%Y-%m-%d %H:%M:%S"))  # what was asked, and how
+    LOG.info("\n%s\nQUESTION  %s\n%s%s, %s%s, asked at %s", "=" * WIDTH, " ".join(question.split()), " " * 10, f"only {kanda}" if kanda else "all books", "Quick answer" if quick else "full answer", f", written by {model}" if model else "", time.strftime("%Y-%m-%d %H:%M:%S"))  # what was asked, and how
 
 
 def step(name: str, text: str, *more: str) -> None:  # a finished step

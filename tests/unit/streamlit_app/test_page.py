@@ -34,6 +34,7 @@ def page(monkeypatch):  # replaces everything that needs the network
     monkeypatch.setattr(client, "stream_answer", stream)  # no model
     monkeypatch.setattr(client, "problems", lambda base: [])  # all is well
     monkeypatch.setattr(client, "running", lambda base: True)  # the engine answers
+    monkeypatch.setattr(client, "model_state", lambda base: ("local", "gemma"))  # the usual model
     monkeypatch.setattr(client, "quick_state", lambda base: (True, "ready"))  # notes are there
     monkeypatch.setattr(client, "fetch_passage", lambda base, place: f"Text of {place}")  # no book
     return AppTest.from_file(str(PAGE), default_timeout=10).run(), asked  # first drawing
@@ -363,3 +364,33 @@ def test_thoughtful_is_the_usual_way(page):  # facts are one click away
     app.toggle(key="thoughtful").set_value(False).run()  # only facts
     app.chat_input[0].set_value("Who was Manthara?").run()  # next question
     assert [request[4] for request in asked] == [True, False]  # passed on
+
+
+def test_the_switch_moves_only_after_a_good_connection_test(page, monkeypatch):  # local or OpenAI
+    app, asked = page  # page and record
+    engine, tried = {"model": "local", "good": False}, []  # what the engine would do
+    def choose(base, wanted):  # stands in for the engine
+        tried.append(wanted)  # remember the wish
+        if engine["good"]:  # the connection works
+            engine["model"] = wanted  # switch
+        return engine["good"], "Connection tested." if engine["good"] else "There is no OpenAI key yet."  # result
+    monkeypatch.setattr(client, "model_state", lambda base: (engine["model"], "name"))  # the engine knows
+    monkeypatch.setattr(client, "choose_model", choose)  # no network
+    switch = lambda: next(group for group in app.sidebar.button_group if group.label == "Who writes the answers")  # the control as it is now
+    switch().set_value("openai").run()  # without a key
+    assert not app.exception and switch().value == "local" and "no OpenAI key" in app.sidebar.error[0].value  # back again, with the reason
+    app.run()  # another drawing
+    assert not app.sidebar.error and tried == ["openai"]  # said once, and not tried again by itself
+    engine["good"] = True  # now there is a key
+    switch().set_value("openai").run()  # once more
+    assert switch().value == "openai" and app.sidebar.success and any("to OpenAI" in c.value for c in app.sidebar.caption)  # switched, and what it means
+    engine["model"] = "local"  # the engine was started again
+    app.run()  # another drawing
+    assert switch().value == "local" and tried == ["openai", "openai"]  # follows the engine, never goes back to OpenAI by itself
+
+
+def test_an_older_engine_has_no_switch(page, monkeypatch):  # the page is newer than the engine
+    app, _ = page  # page only
+    monkeypatch.setattr(client, "model_state", lambda base: ("", ""))  # it cannot say
+    app.run()  # draw again
+    assert not app.exception and any("Restart the app" in c.value for c in app.sidebar.caption)  # what to do

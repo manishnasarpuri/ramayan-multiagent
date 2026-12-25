@@ -21,6 +21,7 @@ ALL = "All books"  # no book filter
 BOOKS = [ALL, *story.ABOUT]  # books of the epic
 INTERRUPTED = "You stopped this answer before it was finished. Ask the question again to get it."  # shown instead of an answer
 PICTURE_ONLY = "Which scene does this picture show?"  # shown when a picture is sent without words
+MODELS = {"local": "Local", "openai": "OpenAI"}  # positions of the switch
 WRITING = "Writing the rest"  # last step, once the first point is there
 LOOK_IN = 0.7  # seconds between two looks for a finished part of a reading
 LONGEST_START = 90  # seconds to wait for the engine when the app has just been started
@@ -57,11 +58,30 @@ def show_questions() -> None:  # below the settings in the sidebar
             st.button(conversation["messages"][first]["text"], key=f"question-{conversation['id']}-{name_of(conversation['messages'][first], first)}", on_click=open_question, args=(conversation, first), type="primary" if shown and not state.answering else "secondary", disabled=state.answering, width="stretch")  # open it
 
 
+def show_model() -> None:  # top of the sidebar
+    """Draw the switch between the local model and OpenAI; it moves only when the engine has tested the connection."""
+    current, name = client.model_state(API)  # the engine decides, so the switch always shows the truth
+    wanted = st.segmented_control("Who writes the answers", list(MODELS), format_func=MODELS.get, default=current or None, required=bool(current), key=f"model-{current}-{state.tries}", disabled=not current or state.answering, width="stretch")  # a new key puts it back after a failed test
+    if not current:  # an older engine, or none
+        st.caption("Restart the app to use this switch")  # what to do
+        return  # nothing to choose
+    if wanted and wanted != current and not state.answering:  # the reader wants the other one
+        with st.spinner(f"Testing the connection to {'OpenAI' if wanted == 'openai' else 'the local model'}..."):  # a few seconds
+            state.switched = client.choose_model(API, wanted)  # whether it worked, and why
+        state.tries += 1  # draws the switch anew
+        st.rerun()  # with the position the engine reports
+    if state.switched:  # just tried
+        (st.success if state.switched[0] else st.error)(state.switched[1])  # result of the test
+        state.switched = None  # said once
+    st.caption(f"{name}: sends your question, picture and passages of the book to OpenAI. Every answer costs a little money" if current == "openai" else f"{name}: runs on this computer. Nothing is sent and nothing costs money")  # what it means
+
+
 def show_sidebar() -> str | None:  # left side
     """Draw the sidebar and return the chosen book, or None for all."""
     with st.sidebar:  # everything on the left
         st.title("रामायण")  # name of the app
         st.caption("Valmiki's epic, in Shastri's translation")  # which text this is
+        show_model()  # local or OpenAI
         st.button("New conversation", icon=":material/add:", on_click=start_conversation, disabled=state.answering, width="stretch")  # start again
         book = st.selectbox("Limit to a book", BOOKS, disabled=state.answering)  # filter
         st.caption(story.ABOUT.get(book, "Searching all seven books"))  # what the book tells
@@ -316,7 +336,7 @@ def wait_for_engine() -> None:  # the page is ready sooner than the engine
 
 
 st.set_page_config(page_title="Ask the Ramayana", page_icon=":material/auto_stories:")  # text in a comfortable width
-for name, value in (("picked", None), ("answering", False), ("wanted", None), ("finished", False), ("heard", None), ("unread", False), ("telling", None), ("hushed", False), ("met", False), ("problem", None), ("thoughtful", True)):  # pages opened before these existed lack them
+for name, value in (("picked", None), ("answering", False), ("wanted", None), ("finished", False), ("heard", None), ("unread", False), ("telling", None), ("hushed", False), ("met", False), ("problem", None), ("thoughtful", True), ("tries", 0), ("switched", None)):  # pages opened before these existed lack them
     state.setdefault(name, value)  # no earlier question is open, nothing is being answered, clicked or just finished
 if "conversations" not in state:  # first visit
     state.conversations = []  # no conversation yet

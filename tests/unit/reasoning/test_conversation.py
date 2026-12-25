@@ -111,3 +111,13 @@ def test_quick_and_full_answers_are_kept_apart():  # switching off must give the
     for quick in (True, False, True):  # quick, full, quick again
         list(memory.stream("Who was Manthara?", None, "c1", quick))  # same words
     assert len(agent.searched) == 2  # the third came from memory
+
+
+def test_every_model_gives_its_own_answer():  # memory must not show the other model's
+    agent, now = FakeAgent(), ["gemma"]  # the team, and the model in use
+    memory = ConversationAgent(agent, Rewriter(FakeChat([])), lambda: now[0])  # with a switch
+    ask = lambda: [payload for name, payload in memory.stream("Why did Rama leave?") if name == "final"][0].trace  # one question
+    assert "written by: gemma" in ask() and "shown again from memory" in ask()  # the second time from memory
+    now[0] = "gpt"  # switch
+    trace = ask()  # the same question
+    assert "written by: gpt" in trace and "shown again from memory" not in trace  # written anew

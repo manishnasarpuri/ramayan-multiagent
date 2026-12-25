@@ -22,7 +22,7 @@
 <rect x="168.39999999999998" y="408" width="16" height="16" rx="4" fill="#F9E3DD" stroke="#C8452D" stroke-width="1.5"/>
 <text x="191.4" y="421" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Decision</text>
 <rect x="273.30999999999995" y="408" width="16" height="16" rx="4" fill="#FCE9C4" stroke="#D98A12" stroke-width="1.5"/>
-<text x="296.31" y="421" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Gemma, the language model (gemma4:12b-it-qat)</text>
+<text x="296.31" y="421" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Language model</text>
 <text x="196" y="119" font-size="15" fill="#12303A" font-weight="400" text-anchor="end">3 parallel searches</text>
 <text x="196" y="167" font-size="15" fill="#12303A" font-weight="400" text-anchor="end">Coverage agent</text>
 <text x="196" y="215" font-size="15" fill="#12303A" font-weight="400" text-anchor="end">Feeling and Wisdom</text>

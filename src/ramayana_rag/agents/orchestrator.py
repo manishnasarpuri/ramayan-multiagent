@@ -93,7 +93,7 @@ class Orchestrator:  # the orchestrator
             elif shown.strip():  # something worth reading
                 yield "partial", shown  # let the reader start
         if self._checker.declines(board):  # the writer found no answer
-            question_log.note("Gemma found no answer in the passages. Either the book does not tell it, or the search did not find the place.")  # two possible reasons
+            question_log.note("The model found no answer in the passages. Either the book does not tell it, or the search did not find the place.")  # two possible reasons
             yield "final", Answer(REFUSAL_SENTENCE, [], board.rounds, board.parts, board.question, [*board.trace, "writer declined"])  # without sources
             return  # done
         self._checker.run(board)  # the whole text

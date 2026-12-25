@@ -2,6 +2,8 @@
 
 Stage 2 of 9: checks the shape of the question and of the replies.
 """
+from typing import Literal  # only two models
+
 from pydantic import BaseModel, Field, model_validator  # base class and checks
 
 from ramayana_rag.agents.picture import LARGEST_PICTURE, PictureAgent  # what a picture may be
@@ -48,6 +50,21 @@ class StatusResponse(BaseModel):  # body of GET /api/status
     chapters_noted: int = 0  # chapters that have notes
     chapters: int = 0  # chapters of the book
     quick_ready: bool = False  # whether every chapter has notes
+    model: str = "local"  # who writes the answers: local or openai
+    model_name: str = ""  # its full name
+
+
+class ModelRequest(BaseModel):  # body of POST /api/model
+    """The model the reader wants."""
+
+    model: Literal["local", "openai"]  # nothing else exists
+
+
+class ModelResponse(BaseModel):  # reply of POST /api/model
+    """Whether the switch moved."""
+
+    done: bool  # only after a good connection test
+    message: str  # what happened, or what to do
 
 
 class PassageResponse(BaseModel):  # body of GET /api/passage/{id}

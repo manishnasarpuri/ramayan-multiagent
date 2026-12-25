@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 400" font-family="Avenir Next, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="The switch moves only after a good connection test. Search, checks and voice stay on this Mac in both positions.">
+<defs><marker id="5-switch-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5B7680"/></marker></defs>
+<rect width="1180" height="400" rx="14" fill="#FFFFFF"/>
+<text x="28" y="40" font-size="22" fill="#12303A" font-weight="700" text-anchor="start">5. Who writes the answers: the switch</text>
+<text x="28" y="64" font-size="14" fill="#46626B" font-weight="400" text-anchor="start">The switch moves only after a good connection test. Search, checks and voice stay on this Mac in both positions.</text>
+<path d="M194 205L222 205" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#5-switch-tip)"/>
+<path d="M317 250L317 300" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#5-switch-tip)"/>
+<text x="334" y="280" font-size="13" fill="#46626B" font-weight="600" text-anchor="middle">no</text>
+<path d="M412 205L466 205" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#5-switch-tip)"/>
+<text x="438" y="196" font-size="13" fill="#46626B" font-weight="600" text-anchor="middle">yes</text>
+<path d="M556 300L556 250" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#5-switch-tip)"/>
+<path d="M646 205L690 205" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#5-switch-tip)"/>
+<path d="M704 143L748 143" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#5-switch-tip)"/>
+<path d="M704 267L748 267" fill="none" stroke="#5B7680" stroke-width="2" stroke-linejoin="round" marker-end="url(#5-switch-tip)"/>
+<rect x="28" y="160" width="166" height="90" rx="10" fill="#FFFFFF" stroke="#B9CBC9" stroke-width="1.8"/>
+<text x="111" y="201.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Switch on the page</text>
+<text x="111" y="221.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">Local or OpenAI</text>
+<rect x="222" y="160" width="190" height="90" rx="10" fill="#F9E3DD" stroke="#C8452D" stroke-width="1.8"/>
+<text x="317" y="192.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Connection test</text>
+<text x="317" y="212.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">Does it answer? Key,</text>
+<text x="317" y="230.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">credit, model, internet</text>
+<rect x="222" y="300" width="190" height="56" rx="10" fill="#DFF0DD" stroke="#4C8A46" stroke-width="1.8"/>
+<text x="317" y="324.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Stays as it was</text>
+<text x="317" y="344.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">and says why</text>
+<rect x="466" y="160" width="180" height="90" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="556" y="192.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Model in use</text>
+<text x="556" y="212.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">every start begins</text>
+<text x="556" y="230.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">with Local</text>
+<rect x="466" y="300" width="180" height="56" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="556" y="324.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Writer, pictures,</text>
+<text x="556" y="344.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">follow-up questions</text>
+<rect x="690" y="98" width="14" height="214" rx="10" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.8"/>
+<text x="697" y="210.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle"></text>
+<rect x="748" y="98" width="404" height="90" rx="10" fill="#FCE9C4" stroke="#D98A12" stroke-width="1.8"/>
+<text x="950" y="130.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">Local: Gemma 4 12B in Ollama</text>
+<text x="950" y="150.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">runs on this Mac, costs nothing, works offline;</text>
+<text x="950" y="168.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">about a minute for an answer</text>
+<rect x="748" y="222" width="404" height="90" rx="10" fill="#F0E8F6" stroke="#7A5299" stroke-width="1.8"/>
+<text x="950" y="254.5" font-size="16" fill="#12303A" font-weight="700" text-anchor="middle">OpenAI: gpt-6-luna</text>
+<text x="950" y="274.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">question, picture and passages are sent to OpenAI;</text>
+<text x="950" y="292.5" font-size="13" fill="#46626B" font-weight="400" text-anchor="middle">costs a little, about 12 seconds for an answer</text>
+<rect x="28" y="368" width="16" height="16" rx="4" fill="#F9E3DD" stroke="#C8452D" stroke-width="1.5"/>
+<text x="51" y="381" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Decision</text>
+<rect x="132.91" y="368" width="16" height="16" rx="4" fill="#DFF0DD" stroke="#4C8A46" stroke-width="1.5"/>
+<text x="155.91" y="381" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Result</text>
+<rect x="223.51999999999998" y="368" width="16" height="16" rx="4" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.5"/>
+<text x="246.52" y="381" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Program code</text>
+<rect x="363.91999999999996" y="368" width="16" height="16" rx="4" fill="#FCE9C4" stroke="#D98A12" stroke-width="1.5"/>
+<text x="386.92" y="381" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Language model</text>
+<rect x="515.76" y="368" width="16" height="16" rx="4" fill="#F0E8F6" stroke="#7A5299" stroke-width="1.5"/>
+<text x="538.76" y="381" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Outside this Mac</text>
+</svg>

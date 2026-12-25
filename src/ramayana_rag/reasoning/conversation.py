@@ -6,7 +6,7 @@ import json  # parses the structured reply
 import re  # finds words that point back
 from collections import OrderedDict  # drops the oldest entry first
 from dataclasses import dataclass, replace  # record of one question and copies of answers
-from typing import Iterator  # return type of the streaming method
+from typing import Callable, Iterator  # types of the model name and the streaming method
 
 from ramayana_rag import question_log  # explains what happens
 from ramayana_rag.agents.picture import PictureAgent  # turns a picture into a question
@@ -57,15 +57,16 @@ class Rewriter:  # one job: make a follow-up complete
 class ConversationAgent:  # one job: avoid repeating work
     """Answers through the team of agents, reusing earlier answers and passages where that is safe."""
 
-    def __init__(self, agent, rewriter: Rewriter):  # both injected
+    def __init__(self, agent, rewriter: Rewriter, model: Callable[[], str] = lambda: ""):  # all injected
         self._agent = agent  # does the searching and answering
         self._rewriter = rewriter  # completes follow-up questions
+        self._model = model  # name of the model in use; it can change between two questions
         self._answers: OrderedDict[tuple, tuple[Answer, Turn]] = OrderedDict()  # finished answers by question
         self._conversations: OrderedDict[str, list[Turn]] = OrderedDict()  # recent questions by conversation
 
     def stream(self, question: str, kanda: str | None = None, conversation: str | None = None, quick: bool = False, picture: str | None = None, thoughtful: bool = False) -> Iterator[tuple[str, object]]:  # same events as the team
         """Yield progress and the final answer, remembering the question for the rest of the conversation."""
-        question_log.begin(question or "(a picture)", kanda, quick)  # a new report
+        question_log.begin(question or "(a picture)", kanda, quick, self._model())  # a new report
         finished = False  # not yet
         try:  # the reader may stop it
             for name, payload in self._events(question, kanda, conversation, quick, picture, thoughtful):  # progress and the answer
@@ -104,19 +105,19 @@ class ConversationAgent:  # one job: avoid repeating work
         if follows:  # names may be missing
             yield "status", "Reading the question together with the earlier ones"  # tell the caller
             full = self._rewriter.rewrite(question, turns)  # put them in
-            question_log.step("Follow-up", f"understood as \"{full}\"" if full != question else "the question was complete already", "It uses a word such as he, she or that, so Gemma compared it with the earlier questions.")  # how it was understood
-        key = (" ".join(re.findall(r"\w+", strip_diacritics(full))), kanda, quick, thoughtful)  # small letters, no punctuation
+            question_log.step("Follow-up", f"understood as \"{full}\"" if full != question else "the question was complete already", "It uses a word such as he, she or that, so the model compared it with the earlier questions.")  # how it was understood
+        key = (" ".join(re.findall(r"\w+", strip_diacritics(full))), kanda, quick, thoughtful, self._model())  # small letters, no punctuation; every model gives its own answer
         if key in self._answers:  # asked before
             answer, turn = self._answers[key]  # the saved answer
             self._answers.move_to_end(key)  # recently used
             self._remember(conversation, turn)  # follow-ups work after a repeat too
-            question_log.step("Memory", "asked before, so the saved answer is shown; no search, no Gemma")  # the shortest way
+            question_log.step("Memory", "asked before, so the saved answer is shown; no search, no model")  # the shortest way
             yield "final", replace(answer, trace=[*answer.trace, "shown again from memory"], seen=seen)  # at once
             return  # nothing to compute
         evidence: list[Hit] = []  # passages the answer came from
         if follows and not quick and kanda == turns[-1].kanda and self._agent.covers(full, turns[-1].evidence, kanda):  # the last passages hold what a search would find
             evidence.extend(turns[-1].evidence)  # use them again
-            question_log.step("Memory", f"the {len(evidence)} paragraphs read for the last question also hold what a search would find first", "So there is no new search, and Gemma has read them already.")  # a short way
+            question_log.step("Memory", f"the {len(evidence)} paragraphs read for the last question also hold what a search would find first", "So there is no new search, and the model has read them already.")  # a short way
             events = self._agent.stream_from(full, evidence, thoughtful)  # the model has read them already, so this is quick
         else:  # something new
             question_log.step("Memory", "a new question, so everything is searched" if not follows else "the paragraphs of the last question are not enough, so there is a new search")  # the long way
@@ -126,6 +127,8 @@ class ConversationAgent:  # one job: avoid repeating work
                 if full != question:  # show how it was understood
                     payload = replace(payload, trace=[f"understood as: {full}", *payload.trace], seen=seen)  # in the steps
                 turn = Turn(full, kanda, payload.text, evidence)  # record of this question
+                if self._model():  # it is known
+                    payload = replace(payload, trace=[*payload.trace, f"written by: {self._model()}"])  # the reader can see who wrote it
                 if payload.citations:  # a real answer, so not a refusal that a new try might change
                     self._answers[key] = (payload, turn)  # keep it for a repeat
                     self._trim(self._answers, KEPT_ANSWERS)  # drop the oldest

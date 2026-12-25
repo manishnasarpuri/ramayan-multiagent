@@ -41,12 +41,13 @@ def _serve() -> int:  # handler for the serve command
     """Start the engine, a web API, on the configured host and port."""
     import uvicorn  # the server, imported only when serving
     from ramayana_rag.api.app import create_app  # app factory
-    from ramayana_rag.bootstrap import build_conversations, build_listener, build_passage_lookup, build_status_source  # wiring functions
+    from ramayana_rag.bootstrap import build_choice, build_conversations, build_listener, build_passage_lookup, build_status_source  # wiring functions
     from ramayana_rag.config.settings import get_settings  # shared configuration
     from ramayana_rag.question_log import open_log  # reports on every question
     settings = get_settings()  # host, port and paths
     open_log(settings.question_log)  # to this terminal and a file
-    app = create_app(build_conversations(settings), build_status_source(settings), build_passage_lookup(settings), build_listener(settings).hear)  # wire the app
+    choice = build_choice(settings)  # the switch between the local model and OpenAI
+    app = create_app(build_conversations(settings, choice), build_status_source(settings, choice=choice), build_passage_lookup(settings), build_listener(settings).hear, choice.choose)  # wire the app
     uvicorn.run(app, host=settings.host, port=settings.port, access_log=False)  # blocks until stopped; a line for every request would hide the reports
     return 0  # normal shutdown
 

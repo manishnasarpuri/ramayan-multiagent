@@ -66,5 +66,5 @@
 <rect x="197.0" y="438" width="16" height="16" rx="4" fill="#E3F1EF" stroke="#0B6B75" stroke-width="1.5"/>
 <text x="220" y="451" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Program code</text>
 <rect x="337.4" y="438" width="16" height="16" rx="4" fill="#FCE9C4" stroke="#D98A12" stroke-width="1.5"/>
-<text x="360.4" y="451" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Gemma, the language model (gemma4:12b-it-qat)</text>
+<text x="360.4" y="451" font-size="13" fill="#46626B" font-weight="400" text-anchor="start">Language model</text>
 </svg>
