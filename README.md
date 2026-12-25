@@ -89,6 +89,8 @@ Without it, the voice of the Mac reads the answers.
 
 **New here?** The [guide with pictures](docs/guide/how-to-use.pdf) (PDF, 13 pages) and the [video](docs/guide/how-to-use.mp4) (under 3 minutes, with voice and captions) show every step.
 
+**How does it work inside?** Two videos with voice and captions explain it: [preparing the book](docs/guide/1-preparing-the-book.mp4) (3½ minutes) and [from question to answer](docs/guide/2-from-question-to-answer.mp4) (4½ minutes).
+
 In the Terminal, inside the project folder:
 
     .venv/bin/python -m ramayana_rag page
