@@ -3,7 +3,9 @@ from typing import Iterator  # return type
 
 from ramayana_rag import question_log  # explains what happens
 from ramayana_rag.agents.board import Board  # shared results
-from ramayana_rag.reasoning.answerer import START_AGAIN, Answerer  # writes line by line
+from ramayana_rag.reasoning.answerer import CUT, START_AGAIN, Answerer  # writes line by line
+
+SHORTENED = "The answer reached its greatest length, so its end is missing."  # shown below the answer
 
 
 class WriterAgent:  # one job: writing
@@ -23,6 +25,11 @@ class WriterAgent:  # one job: writing
                 board.draft = ""  # forget the first try
                 yield False  # what was shown does not count
                 continue  # wait for the second try
+            if line is CUT:  # the model was stopped before it was finished
+                board.missing = SHORTENED  # the reader has to know
+                board.trace.append("writer: stopped at the greatest length")  # for the page
+                question_log.note("The model reached its greatest length. The unfinished last line is left out.")  # for the terminal
+                continue  # what was written stands
             board.draft = f"{board.draft}\n{line}" if board.draft else line  # the answer so far
             if not started:  # reading is over
                 question_log.step("Writer: read", f"The model has read the {'facts' if board.quick else 'paragraphs'} and written the first line")  # the longest wait

@@ -1,6 +1,6 @@
 """Command line: build the index, open the page, serve the engine behind it, or check the environment.
 
-Before stage 1: starts the page and the engine.
+Starts the page and the engine.
 """
 import argparse  # command and option parsing
 import sys  # exit code and default arguments
@@ -21,9 +21,15 @@ def build_parser() -> argparse.ArgumentParser:  # the parser, separate so tests 
 
 def _build() -> int:  # handler for the build command
     """Run the full ingestion pipeline with the real embedder and stores."""
-    from ramayana_rag.bootstrap import build_pipeline  # imported here so other commands start fast
+    import httpx  # errors of the download
+    from ramayana_rag.bootstrap import build_index  # imported here so other commands start fast
     from ramayana_rag.config.settings import get_settings  # shared configuration
-    report = build_pipeline(get_settings()).run()  # download, clean, parse, chunk, index
+    from ramayana_rag.ingestion.downloader import NotTheBook  # the archive sent something else
+    try:  # the archive may be offline
+        report = build_index(get_settings())  # download, clean, parse, chunk, index
+    except (httpx.HTTPError, NotTheBook) as error:  # no book arrived
+        print(f"The book could not be downloaded from archive.org. Check the internet connection and try again later. ({error})")  # what to do
+        return 1  # failure; nothing was changed
     print(f"indexed {report.passages} paragraphs, {report.chunks} chunks, {report.sargas} chapters")  # tell the user what was written
     return 0  # success
 
@@ -32,8 +38,16 @@ def _notes() -> int:  # handler for the notes command
     """Write notes for every chapter that has none, one line per chapter."""
     from ramayana_rag.bootstrap import build_note_writer  # wiring
     from ramayana_rag.config.settings import get_settings  # shared configuration
-    for place, done, total in build_note_writer(get_settings()).run():  # one by one
-        print(f"{done} of {total}: {place}", flush=True)  # progress
+    from ramayana_rag.llm.errors import LLMUnavailableError  # Ollama is needed for this
+    writer = build_note_writer(get_settings())  # knows what is missing
+    try:  # Ollama may stop during the hours
+        for place, done, total in writer.run():  # one by one
+            print(f"{done} of {total}: {place}", flush=True)  # progress
+    except LLMUnavailableError as error:  # everything until then is saved
+        print(f"{error.advice} What was written is saved; run the command again to go on.")  # what to do
+        return 1  # failure
+    if writer.unfinished:  # the model gave nothing usable for them
+        print(f"No usable notes for {len(writer.unfinished)} chapters: {', '.join(writer.unfinished)}. Run the command again to try them once more.")  # not serious
     return 0  # all chapters have notes
 
 
@@ -63,7 +77,11 @@ def _page() -> int:  # handler for the page command
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # stop like Ctrl+C does, so nothing is left running
     settings = get_settings()  # host and ports
     api = f"http://{settings.host}:{settings.port}"  # address of the engine
-    engine = subprocess.Popen([sys.executable, "-m", "ramayana_rag", "serve"]) if "The app's engine is not reachable." in client.problems(api) else None  # start it only when needed
+    found = client.problems(api)  # who answers there
+    if client.TAKEN in found:  # not our engine
+        print(client.TAKEN)  # nothing can be started beside it
+        return 1  # failure
+    engine = subprocess.Popen([sys.executable, "-m", "ramayana_rag", "serve"]) if client.NOT_REACHABLE in found else None  # start it only when needed
     page = Path(__file__).parent / "streamlit_app" / "page.py"  # the script to run
     try:  # stop the engine whatever happens
         return subprocess.run([sys.executable, "-m", "streamlit", "run", str(page), "--server.address", settings.host, "--server.port", str(settings.page_port),  # this Mac only

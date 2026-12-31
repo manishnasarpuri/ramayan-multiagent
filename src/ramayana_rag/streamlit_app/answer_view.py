@@ -1,6 +1,6 @@
 """Draws one answer: the points with the book's words beside them, the people in it and what to ask next.
 
-Stage 9 of 9: how a finished answer is read.
+On the page: how a finished answer is read.
 """
 import html  # makes text safe inside the page
 import re  # finds points, sources and names

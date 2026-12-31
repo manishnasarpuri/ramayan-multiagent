@@ -72,9 +72,9 @@ def fraction(done: int, total: int) -> float | None:  # rate helper
     return done / total if total else None  # no division by zero
 
 
-def score_entry(entry: dict, agent, judge, lookup: Callable[[str], str | None]) -> dict:  # score one question
+def score_entry(entry: dict, agent, judge, lookup: Callable[[str], str | None], thoughtful: bool = False) -> dict:  # score one question
     """Answer one gold question and return its saved row."""
-    answer = agent.answer(entry["question"])  # the system under test
+    answer = agent.answer(entry["question"], thoughtful=thoughtful)  # the system under test
     row = {"question": entry["question"], "type": entry.get("type", "unknown"), "answer": answer.text, "citations": answer.citations}  # saved row
     if entry.get("expect_not_in_text"):  # the text should not cover it
         row["not_in_text_ok"] = said_not_in_text(answer)  # did the system decline
@@ -116,10 +116,11 @@ def summarise(rows: list[dict], judge_model: str) -> dict:  # totals from the sa
 
 
 def load_rows(path: Path) -> list[dict]:  # rows saved by an earlier, interrupted run
-    """Return the finished rows from a progress file, or none if it is missing."""
+    """Return the finished rows from a progress file, or none if it is missing; failed questions are left out, so that they are asked again."""
     if not path.exists():  # nothing saved yet
         return []  # start from scratch
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]  # one row per line
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").split("\n") if line.strip()]  # one row per line
+    return [row for row in rows if "error" not in row]  # without those that failed
 
 
 def run(gold_path, out_dir, agent, judge, lookup: Callable[[str], str | None], judge_model: str,  # the evaluation loop inputs

@@ -4,7 +4,7 @@ import json  # reads what was sent
 import httpx  # pretended server
 import pytest  # expected errors
 
-from ramayana_rag.llm.errors import LLMUnavailableError  # what every failure becomes
+from ramayana_rag.llm.errors import LLMUnavailableError, ReplyCut  # what every failure becomes
 from ramayana_rag.llm.openai_client import OpenAIChatModel, read_key  # classes under test
 
 ASK = [{"role": "user", "content": "Who is Rama?"}]  # a short prompt
@@ -48,6 +48,15 @@ def test_a_reply_piece_by_piece():  # while it is written
     lines = [{"choices": [{"delta": {"role": "assistant"}}]}, {"choices": [{"delta": {"content": "Rama "}}]}, {"choices": [{"delta": {"content": "left"}}]}, {"choices": []}]  # with pieces that hold no text
     body = "".join(f"data: {json.dumps(line)}\n\n" for line in lines) + "data: [DONE]\n\n"  # as a stream
     assert "".join(model(lambda request: httpx.Response(200, text=body)).stream("generator", ASK)) == "Rama left"  # put together
+
+
+@pytest.mark.parametrize("reason", ["length", "content_filter"])  # both leave the end out
+def test_a_reply_without_its_end_is_noticed(reason):  # not taken for a whole one
+    body = "".join(f"data: {json.dumps(line)}\n\n" for line in [{"choices": [{"delta": {"content": "Rama le"}}]}, {"choices": [{"delta": {}, "finish_reason": reason}]}])  # as a stream
+    pieces = model(lambda request: httpx.Response(200, text=body)).stream("generator", ASK)  # not started yet
+    assert next(pieces) == "Rama le"  # this much arrived
+    with pytest.raises(ReplyCut):  # and then
+        list(pieces)  # nothing more
 
 
 @pytest.mark.parametrize("status, code, words", [(401, "invalid_api_key", "key"), (404, "model_not_found", "some-model"), (429, "insufficient_quota", "credit"), (429, "rate_limit_exceeded", "minute"), (500, "server_error", "problem"), (400, "bad", "did not accept")])  # what can go wrong

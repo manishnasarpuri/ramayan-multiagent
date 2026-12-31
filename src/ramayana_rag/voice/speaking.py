@@ -1,6 +1,6 @@
 """The helper program that speaks with feeling. It runs on its own, so that all its memory is free again when it ends.
 
-Stage 9 of 9: storyteller.py starts it and hands over the parts. It needs a Mac with an Apple chip.
+storyteller.py starts it and hands over the parts. It needs a Mac with an Apple chip.
 """
 import json  # the order from the app
 import subprocess  # makes the sound files small

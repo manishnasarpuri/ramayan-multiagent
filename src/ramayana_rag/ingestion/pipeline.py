@@ -1,6 +1,6 @@
 """Runs download, clean, parse, chunk and index in order.
 
-Not a stage of answering: used only when the index is built; runs the steps in order.
+Used only when the index is built.
 """
 from pathlib import Path  # type of the cached file location
 from typing import Callable, Protocol  # step types and small local interfaces

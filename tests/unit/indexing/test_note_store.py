@@ -20,3 +20,9 @@ def test_notes_added_by_another_program_are_seen(tmp_path):  # the engine runs w
     writer.put("Bala 2", "- b [1]")  # second chapter
     os.utime(path, (1, 1))  # another age, even on a coarse clock
     assert reader.places() == {"Bala 1", "Bala 2"}  # both
+
+
+def test_a_chapter_without_a_usable_fact_has_no_notes(tmp_path):  # so that it is tried again
+    store = NoteStore(tmp_path / "notes.json")  # new file
+    store.put("Bala 1", ""), store.put("Bala 2", "no source here"), store.put("Bala 3", "- a [1]")  # nothing, nothing usable, and a fact
+    assert store.places() == {"Bala 3"}  # only this one is done

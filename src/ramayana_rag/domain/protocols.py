@@ -1,6 +1,6 @@
 """Small interfaces the rest of the package depends on.
 
-All stages: what each part expects from the others.
+What each part expects from the others.
 """
 from typing import Iterator, Protocol, runtime_checkable  # structural typing support
 

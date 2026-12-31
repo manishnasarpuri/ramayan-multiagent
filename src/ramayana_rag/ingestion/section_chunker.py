@@ -1,6 +1,6 @@
 """Section chunking: overlapping runs of paragraphs, long enough to hold a scene.
 
-Not a stage of answering: used only when the index is built, fourth step.
+Used only when the index is built: the fourth step.
 """
 from ramayana_rag.domain.models import Chunk, Passage  # input and output records
 

@@ -1,6 +1,6 @@
 """Maps spelling variants of names to one canonical form.
 
-Stage 6 of 9: matches the different spellings of a name. Also used in stage 3 to compare questions.
+Search: matches the different spellings of a name. Also used to compare questions.
 """
 import unicodedata  # splits letters from their diacritic marks
 

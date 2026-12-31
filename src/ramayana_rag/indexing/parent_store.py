@@ -1,6 +1,6 @@
 """JSON file store for the full text of each sarga.
 
-Stage 6 of 9: gives the full text of a chapter; also opens a source in stage 9. Filled when the index is built.
+Search: gives the full text of a chapter; also opens a source below an answer. Filled when the index is built.
 """
 import json  # reads and writes the store file
 from pathlib import Path  # type of the file location

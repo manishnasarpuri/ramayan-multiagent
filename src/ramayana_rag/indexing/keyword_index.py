@@ -1,6 +1,6 @@
 """BM25 keyword index over chunk text, saved as a pickle file.
 
-Stage 6 of 9: searched by words. Filled when the index is built.
+Search: finds sections by their words. Filled when the index is built.
 """
 import pickle  # persists the chunks and tokens
 import re  # splits text into word tokens

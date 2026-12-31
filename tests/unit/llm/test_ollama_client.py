@@ -2,10 +2,11 @@
 import threading  # runs two callers at once
 import time  # gives the fake call a measurable duration
 
+import httpx  # errors of the transport
 import pytest  # test runner helpers
 
 from ramayana_rag.domain.protocols import ChatModel  # interface the client must satisfy
-from ramayana_rag.llm.errors import LLMUnavailableError  # error raised when Ollama is down
+from ramayana_rag.llm.errors import LLMUnavailableError, ModelFailedError, ReplyCut  # error raised when Ollama is down
 from ramayana_rag.llm.ollama_client import OllamaChatModel  # class under test
 
 MESSAGES = [{"role": "user", "content": "hello"}]  # a minimal chat history
@@ -178,3 +179,37 @@ def test_stream_failure_becomes_unavailable_error():  # friendly failure
     client = OllamaChatModel(FakePost(), "gen-model", "judge-model", http_stream=broken)  # client under test
     with pytest.raises(LLMUnavailableError, match="Ollama"):  # message names Ollama
         list(client.stream("generator", MESSAGES))  # read until it fails
+
+
+def test_an_error_inside_the_reply_is_a_failure():  # for example when memory runs out
+    """Half an answer is not taken for a whole one."""
+    def broken(url, payload):  # transport that reports a failure in its own words
+        yield {"message": {"content": "1. Ra"}}  # it began well
+        yield {"error": "model runner has unexpectedly stopped"}  # as Ollama reports it
+    client = OllamaChatModel(FakePost(), "gen-model", "judge-model", http_stream=broken)  # client under test
+    with pytest.raises(ModelFailedError) as failure:  # one kind of error
+        list(client.stream("generator", MESSAGES))  # read until it fails
+    assert "unexpectedly stopped" in str(failure.value) and "memory" in failure.value.advice  # details for developers, advice for the reader
+
+
+@pytest.mark.parametrize("status, words", [(404, "ollama pull gen-model"), (500, "memory")])  # model missing, model broken
+def test_a_refused_request_is_explained(status, words):  # whole and streamed
+    """The reader learns what to do."""
+    refusal = httpx.HTTPStatusError("no", request=httpx.Request("POST", "http://x"), response=httpx.Response(status))  # as httpx raises it
+    def refused(url, payload):  # transport that is refused at once
+        raise refusal  # nothing arrives
+        yield  # makes it a generator
+    client = OllamaChatModel(FakePost(error=refusal), "gen-model", "judge-model", http_stream=refused)  # client under test
+    for ask in (lambda: client.chat("generator", MESSAGES, False), lambda: list(client.stream("generator", MESSAGES))):  # both ways
+        with pytest.raises(ModelFailedError) as failure:  # one kind of error
+            ask()  # try it
+        assert words in failure.value.advice  # plain words
+
+
+def test_a_reply_without_its_end_is_noticed():  # the greatest length was reached
+    """What arrived is handed over first, then the cut is reported."""
+    client = OllamaChatModel(FakePost(), "gen-model", "judge-model", http_stream=lambda url, payload: iter([{"message": {"content": "1. Ra"}, "done": True, "done_reason": "length"}]))  # client under test
+    pieces = client.stream("generator", MESSAGES)  # not started yet
+    assert next(pieces) == "1. Ra"  # this much arrived
+    with pytest.raises(ReplyCut):  # and then
+        next(pieces)  # nothing more

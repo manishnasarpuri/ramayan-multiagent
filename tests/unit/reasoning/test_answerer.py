@@ -1,4 +1,7 @@
 """Tests for the answerer."""
+import pytest  # expects a failure
+
+from ramayana_rag.llm.errors import LLMUnavailableError, ReplyCut  # what may go wrong
 from ramayana_rag.reasoning.answerer import START_AGAIN, Answerer  # code under test
 from tests.unit.reasoning.fakes import FakeChat, make_hit  # fakes
 
@@ -90,3 +93,20 @@ def test_a_model_that_repeats_itself_is_asked_again():  # seen with "who is tamr
     assert steadier.calls[0]["messages"] == stuck.calls[0]["messages"]  # the same prompt, so it is read once
     again = FakeChat(["1. A daughter [1].\n2. A mother [1].\n3. A mother [2].\n"]), FakeChat(["1. The mother of five [1]."])  # fresh replies
     assert Answerer(again[0], steadier=again[1]).write("Who is Tamra?", [make_hit()]) == "1. The mother of five [Ayodhya 12:4]."  # only the second try counts
+
+
+def test_nothing_but_a_cut_reply_is_a_failure():  # and not "the text does not cover this question"
+    class Cut:  # a model that never gets to the point
+        """Uses up its length before the first line is finished."""
+        def stream(self, role, messages):  # as the real one
+            """Yield half a line."""
+            yield "Let me see"  # no point
+            raise ReplyCut  # no room left
+    with pytest.raises(LLMUnavailableError) as failure:  # the page shows the advice
+        list(Answerer(Cut()).lines("Who left?", [make_hit()]))  # read all
+    assert "without an answer" in failure.value.advice  # plain words
+
+
+def test_divider_lines_are_no_repetition():  # some models separate the parts with them
+    parts = FakeChat(["1. He left [1].\n---\nThe story: He wept [1].\n---\n***\nA question for you: Would you go?\n---"])  # four lines without a word
+    assert list(Answerer(parts, steadier=FakeChat([])).lines("Why?", [make_hit()], True)) == ["1. He left [Ayodhya 12:4].", "The story: He wept [Ayodhya 12:4].", "A question for you: Would you go?"]  # left out, and no second call

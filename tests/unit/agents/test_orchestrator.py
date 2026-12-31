@@ -13,7 +13,9 @@ from ramayana_rag.agents.research import ResearchAgent  # another one
 from ramayana_rag.agents.orchestrator import Orchestrator  # the orchestrator
 from ramayana_rag.agents.wisdom import WisdomAgent, teachings_in  # and another
 from ramayana_rag.agents.writer import WriterAgent  # another one
+from ramayana_rag.llm.errors import ReplyCut  # a reply without its end
 from ramayana_rag.reasoning.answerer import Answerer  # the real line-by-line writer
+from ramayana_rag.retrieval.book_names import BookNames  # names in any letters
 from ramayana_rag.reasoning.conversation import NO_SCENE, ConversationAgent  # handles pictures
 from tests.unit.reasoning.fakes import FakeChat, make_hit  # canned replies and paragraphs
 from tests.unit.small_book import WORDS, search  # tiny book
@@ -40,6 +42,18 @@ def test_the_research_agent_is_sent_back_for_a_missing_name(tmp_path):  # the co
     agents, _ = team(tmp_path, "1. They sing [2].", words=12)  # only one chapter fits
     answer = agents.answer("Did the storm sink the boat of Mitra?")  # Mitra is in another chapter
     assert answer.rounds == 2 and any("Mitra: " in part for part in answer.subqueries) and "coverage: missing Mitra" in answer.trace  # looked again, once
+
+
+def test_ordinary_words_are_not_looked_for(tmp_path):  # a capital letter alone makes no name
+    board = Board("Did the Ferryman paint the boat for Mitra?", evidence=[make_hit(text="He paints it blue.")])  # one ordinary word, one name
+    assert CoverageAgent(set(WORDS), {"mitra", "varuna"}).run(board) == ["Mitra"]  # only the name is missed
+
+
+def test_names_in_small_letters_are_understood(tmp_path):  # as many people type
+    agents, chat = team(tmp_path, "1. x [1].")  # any answer
+    agents._spell = BookNames(["Varuna and Mitra. " * 6]).capitals  # knows two names
+    answer = agents.answer("how do varuna and mitra each act?")  # without capital letters
+    assert answer.subqueries == ["How do Varuna act?", "How do Mitra act?"] and "Question: How do Varuna and Mitra each act?" in chat.calls[0]["messages"][1]["content"]  # one search for each
 
 
 def test_names_the_book_never_uses_are_not_searched_again(tmp_path):  # a question about something else
@@ -142,6 +156,14 @@ def test_the_story_rests_on_the_facts_alone():  # nothing from another event
     assert board.text == f"1. First [{place}:4].\n2. Second [{place}:5].\nThe story: He left [{place}:4]." and "without a fact" in board.trace[0]  # it is gone, facts are counted again, and empty words left out
 
 
+def test_facts_with_bullets_are_facts_too():  # the model does not always write numbers
+    hits = [make_hit(start=n, end=n, text=f"Event {n}.") for n in (4, 6)]  # two paragraphs
+    place = f"{hits[0].kanda} {hits[0].sarga}"  # their chapter
+    board = Board("Why?", evidence=hits, thoughtful=True, draft=f"* First [{place}:4].\nThe story: He left [{place}:4]. In the war he fell [{place}:6].")  # the last sentence brings in something new
+    CheckerAgent().run(board)  # compare
+    assert board.text == f"1. First [{place}:4].\nThe story: He left [{place}:4]."  # numbered, and the story keeps to it
+
+
 def test_a_scene_from_today_may_have_its_own_words():  # it is not from the book
     hit = make_hit(start=4, end=4, text="He left.")  # one paragraph
     place = f"{hit.kanda} {hit.sarga}"  # its chapter
@@ -169,3 +191,46 @@ def test_the_writer_is_told_about_every_side(tmp_path):  # nothing may be forgot
     agents.answer("How do Varuna and Mitra each act?"), agents.answer("Who sends the storm?")  # two sides, and one
     first, second = (call["messages"][1]["content"] for call in chat.calls)  # what the model read
     assert "How do Varuna act?; How do Mitra act?" in first and "several sides" not in second  # only when there are any
+
+
+def test_a_point_without_a_source_is_not_shown(tmp_path):  # every fact needs its place in the book
+    agents, _ = team(tmp_path, "1. Varuna sends a storm [2].\n2. Rama flew to the moon [Bala 9:9].\n3. He built a bridge of gold.\n4. The boat sinks [3].")  # an invented source, and none at all
+    answer = agents.answer("Who sends the storm?")  # a plain list
+    assert answer.text == "1. Varuna sends a storm [Bala 2:2].\n2. The boat sinks [Bala 2:3]."  # counted again
+    assert any("2 lines without a source" in note for note in answer.trace)  # and said
+
+
+def test_an_answer_without_any_source_is_no_answer(tmp_path):  # nothing in it can be checked
+    agents, _ = team(tmp_path, "1. Rama flew to the moon.\nWhat stays with us: The moon is far.")  # invented from the beginning
+    answer = [payload for name, payload in agents.stream("Who sends the storm?", thoughtful=True) if name == "final"][0]  # the result
+    assert answer.text == "The text does not cover this question." and answer.citations == []  # said plainly
+
+
+def test_a_true_sentence_stays_when_its_source_is_corrected():  # the fact and the story quote the same words
+    hits = [make_hit(start=4, end=4, text="The queen was sad."), make_hit(start=5, end=5, text="I shall go to the forest today, said Rama."), make_hit(start=6, end=6, text="He went out.")]  # the words stand in the second one
+    place = f"{hits[0].kanda} {hits[0].sarga}"  # their chapter
+    said = f'Rama said "I shall go to the forest today" [{place}:4].'  # the wrong paragraph
+    board = Board("Why?", evidence=hits, thoughtful=True, draft=f"1. {said}\nThe story: {said} He was sad [{place}:6].")  # twice the same, and something no fact tells
+    CheckerAgent().run(board)  # compare
+    assert board.text == f"1. {said}\nThe story: {said}".replace(":4]", ":5]")  # both corrected, both kept
+    assert "1 sentences of the story without a fact" in board.trace[0]  # only the other one is gone
+
+
+def test_a_sourced_answer_is_no_refusal():  # even when it holds such words
+    checker = CheckerAgent()  # unit under test
+    assert not checker.declines(Board("q", draft="1. Her face was not covered by a veil [Ayodhya 33:2]."))  # a fact
+    assert not checker.declines(Board("q", draft="1. It was long [Yuddha 22:34].\n2. How long it took is not in the text [Yuddha 22:35]."))  # one half is answered
+    assert checker.declines(Board("q", draft="The text does not cover this question.")) and checker.declines(Board("q", draft="1. The text does not cover this question [Bala 2:1]."))  # these say nothing else
+
+
+def test_a_shortened_answer_says_so(tmp_path):  # the model reached its greatest length
+    class Cut:  # a model that is stopped in the middle
+        """Writes one line and a half."""
+        def stream(self, role, messages):  # as the real one
+            """Yield the beginning of an answer."""
+            yield "1. Varuna sends a storm [2].\n2. He said \"I am king\" [2].\n3. The boat si"  # an unfinished line
+            raise ReplyCut  # no room left
+    agents = Orchestrator(ResearchAgent(search(tmp_path)[0]), CoverageAgent(set(WORDS)), WriterAgent(Answerer(Cut())), CheckerAgent(), PictureAgent(Cut()), FeelingAgent(), CriticAgent(lambda place: None), WisdomAgent())  # the whole team
+    answer = agents.answer("Who sends the storm?")  # all agents
+    assert answer.text == "1. Varuna sends a storm [Bala 2:2]."  # without the unfinished line
+    assert "its end is missing" in answer.missing and "I am king" in answer.missing  # both remarks reach the reader

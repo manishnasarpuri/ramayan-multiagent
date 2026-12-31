@@ -1,6 +1,6 @@
 """Prompt text for every model call; nothing else lives here.
 
-Stages 3, 5, 6 and 7 of 9: the instructions sent with each model call.
+The instructions for the writer, for follow-up questions and for the chapter notes.
 """
 import re  # joins printed lines and removes citation tags from earlier answers
 

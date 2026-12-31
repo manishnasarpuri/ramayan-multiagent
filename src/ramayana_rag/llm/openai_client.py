@@ -1,6 +1,6 @@
 """Chat client for OpenAI, used only when the reader has switched to it.
 
-Stages 3, 5, 6 and 7 of 9: takes the place of the local model. The question, pictures and the paragraphs that were found leave this computer.
+Takes the place of the local model. The question, pictures and the paragraphs that were found leave this computer.
 """
 import json  # decodes the pieces of a streamed reply
 import os  # a key may be set for one start
@@ -11,7 +11,9 @@ from typing import Callable, Iterator  # types of the key reader and the pieces
 
 import httpx  # HTTP client
 
-from ramayana_rag.llm.errors import LLMUnavailableError  # what every failure becomes
+from ramayana_rag.lines import whole_lines  # splits a reply
+from ramayana_rag.llm.errors import LLMUnavailableError, ReplyCut  # what every failure becomes
+from ramayana_rag.llm.stopping import stoppable  # the reader may click Stop
 
 ADDRESS = "https://api.openai.com/v1/chat/completions"  # the only address the key is sent to
 KEY_NAME = "OPENAI_API_KEY"  # in the environment or the private file
@@ -74,7 +76,7 @@ class OpenAIChatModel:  # implements the ChatModel protocol
         if not key:  # nothing to show
             raise LLMUnavailableError("no key", NO_KEY)  # nothing is sent
         try:  # the internet may be gone
-            with httpx.Client(transport=self._transport, timeout=timeout) as web, web.stream("POST", ADDRESS, json=payload, headers={"Authorization": f"Bearer {key}"}) as response:  # closed in any case
+            with stoppable() as extra, httpx.Client(transport=self._transport, timeout=timeout) as web, web.stream("POST", ADDRESS, json=payload, headers={"Authorization": f"Bearer {key}"}, extensions=extra) as response:  # closed in any case
                 if not response.is_success:  # refused
                     response.read()  # the reason
                     raise self._refused(response.status_code, self._code(response))  # in plain words
@@ -100,7 +102,7 @@ class OpenAIChatModel:  # implements the ChatModel protocol
     def stream(self, role: str, messages: list[dict]) -> Iterator[str]:  # one model call, piece by piece
         """Yield the reply while it is being written; closing this stops the request."""
         with self._reply(self._payload(messages, json_mode=False, stream=True), ANSWER_TIMEOUT) as response:  # ask
-            for line in response.iter_lines():  # one event per line
+            for line in whole_lines(response.iter_text()):  # one event per line
                 if not line.startswith("data:") or line[5:].strip() == "[DONE]":  # blank, or the end
                     continue  # no text in it
                 piece = json.loads(line[5:])  # one piece
@@ -108,6 +110,8 @@ class OpenAIChatModel:  # implements the ChatModel protocol
                     raise self._refused(500, str(piece["error"].get("code") or ""))  # not a finished answer
                 for choice in piece.get("choices", []):  # one, or none in the last piece
                     yield choice.get("delta", {}).get("content") or ""  # its text
+                    if choice.get("finish_reason") in ("length", "content_filter"):  # stopped before it was finished
+                        raise ReplyCut  # the end is missing
 
     def test(self) -> None:  # before the reader may switch
         """Ask for one word. This shows that the internet, the key, the model and the credit are all in order; it raises when one is not."""

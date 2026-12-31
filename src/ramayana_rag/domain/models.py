@@ -1,6 +1,6 @@
 """Plain data used across the package; imports nothing from the project.
 
-All stages: the records passed from one to the next.
+The records that every part passes to the next.
 """
 from dataclasses import dataclass, field  # frozen records and default factories
 

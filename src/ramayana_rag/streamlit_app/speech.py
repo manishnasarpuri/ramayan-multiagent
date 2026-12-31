@@ -1,6 +1,6 @@
 """Reads an answer aloud with the voice of the Mac. Nothing leaves the computer.
 
-Stage 9 of 9: listening instead of reading.
+On the page: listening instead of reading.
 """
 import base64  # sound inside a page
 import re  # removes what cannot be spoken

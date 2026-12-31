@@ -1,6 +1,6 @@
 """Remembers recent questions while the app runs, so repeats and follow-ups need less work; this memory is never written to disk.
 
-Stage 3 of 9: looks for a repeated question or a follow-up before any other work.
+Before the agents: looks for a repeated question or a follow-up.
 """
 import json  # parses the structured reply
 import re  # finds words that point back
@@ -12,6 +12,7 @@ from ramayana_rag import question_log  # explains what happens
 from ramayana_rag.agents.picture import PictureAgent  # turns a picture into a question
 from ramayana_rag.domain.models import Answer, Hit  # result and evidence records
 from ramayana_rag.domain.protocols import ChatModel  # the interface the rewriter depends on
+from ramayana_rag.llm.errors import Stopped  # the reader left while the model was busy
 from ramayana_rag.reasoning.prompts import rewrite_messages  # prompt text lives in prompts.py
 from ramayana_rag.retrieval.aliases import strip_diacritics  # plain letters for comparing questions
 
@@ -74,7 +75,7 @@ class ConversationAgent:  # one job: avoid repeating work
                     finished = True  # nothing was cut off
                     question_log.end(self._result(payload))  # close the report
                 yield name, payload  # pass it on
-        except GeneratorExit:  # nobody reads any more
+        except (GeneratorExit, Stopped):  # nobody reads any more
             if not finished:  # in the middle of the work
                 question_log.problem("Stopped, or the page was closed, before the answer was finished.")  # say so
             raise  # as Python expects

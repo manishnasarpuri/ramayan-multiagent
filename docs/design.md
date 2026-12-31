@@ -38,7 +38,7 @@ This is the first step of all, and it runs once. Every later question uses its r
 
 Exact words are found with word lists (BM25) in `index_sections/keywords.pkl`; the notes as text are in `notes/notes.json`.
 
-**Commands:** `python -m ramayana_rag build` does everything except the notes, in about 3 minutes; it replaces the old index. `python -m ramayana_rag notes` writes the notes, in about 3½ hours. The numbers of cards and facts are made when the app starts for the first time, in about a minute.
+**Commands:** `python -m ramayana_rag build` does everything except the notes, in about 3 minutes. The new index is built beside the old one and takes its place only when it is complete, so a failed build changes nothing. `python -m ramayana_rag notes` writes the notes, in about 3½ hours. The numbers of cards and facts are made when the app starts for the first time, in about a minute.
 
 ## Is it agentic AI?
 
@@ -64,16 +64,16 @@ This is a decision, not an accident: one call of the language model for a new qu
 | **Orchestrator** | decides who works next and what runs at the same time; sends the research agent back once when somebody is missing | no | `agents/orchestrator.py` |
 | **Picture agent** | says what a picture shows and which scene it probably is; works only when there is a picture | 1 call | `agents/picture.py` |
 | **Research agent** | divides two-sided questions by rules and finds the paragraphs | no | `agents/research.py` |
-| **Coverage agent** | checks whether every name in the question appears in the paragraphs | no | `agents/coverage.py` |
+| **Coverage agent** | checks whether every name in the question appears in the paragraphs; it knows from the book which words are names, so small letters are fine and "Describe" is no person | no | `agents/coverage.py`, `retrieval/book_names.py` |
 | **Feeling agent** | marks up to 8 paragraphs in which the book itself shows grief, anger, love, joy, fear, regret or courage, so that the writer need not invent feelings | no | `agents/feeling.py` |
 | **Wisdom agent** | marks up to 5 paragraphs in which the book itself teaches something in general words, such as "truth is verily the kingdom", so that the thoughts rest on the book | no | `agents/wisdom.py` |
 | **Writer** | writes the facts and then a story made of them, or the facts alone; is told every side of the question | 1 call | `agents/writer.py` |
-| **Checker** | removes invented sources and quotations, feelings for which the cited paragraph gives no sign, parts without a source, and sentences of the story that rest on no fact | no | `agents/checker.py` |
+| **Checker** | removes invented sources and quotations, feelings for which the cited paragraph gives no sign, every line without a source, and sentences of the story that rest on no fact | no | `agents/checker.py` |
 | **Critic** | finds out from the book who speaks, and corrects a quotation given to the wrong person; takes out a sentence that turns speaker and listener around | no | `agents/critic.py`, `retrieval/speakers.py` |
 
 The agents do not talk to each other. Each leaves its result on a shared board (`agents/board.py`).
 
-**Calls of the language model:** 1 for a new question, 2 with a picture, 2 for a follow-up such as "Why did he do that?", 0 for a repeated question. When the writer repeats itself, it writes a second time.
+**Calls of the language model:** 1 for a new question, 2 with a picture, 2 for a follow-up such as "Why did he do that?", 0 for a repeated question. When the writer repeats itself, it writes a second time. When it breaks off, the reader gets an error and not half an answer; when it reaches its greatest length, the finished lines stay and a note says that the end is missing.
 
 ## The switch between the local model and OpenAI
 
@@ -88,6 +88,7 @@ The reader chooses at the top of the sidebar who writes. Every model call goes t
 | **Local client** | the same for Gemma in Ollama | `llm/ollama_client.py` |
 
 - **The test asks for one word** instead of only looking whether the server is there, because an empty account is noticed only by a real request. For the local model it is enough that Ollama runs and has the model.
+- **Stop** hangs up at once, on both models and also while the model is still reading (`llm/stopping.py`). The engine sends a sign of life every half second, so that the page can notice the click. With Gemma reading a long text, the next question was answered 2.9 seconds after the click; before, it took 23.9.
 - **No change in the middle of an answer:** the switch refuses while a question is being answered.
 - **The engine decides, the page only shows it.** After a failed test the switch goes back by itself.
 - **Every start begins with the local model,** so that nothing leaves the computer by accident.
@@ -156,6 +157,11 @@ The sample is small, and 12 of the 24 questions were known while the instruction
 | Critic: a sentence was "corrected" although it named no wrong speaker, as in "She told Rama, ..." | 9 of 10 corrections | 0; the one that is left is right |
 
 The checker also takes no source from another chapter for one or two quoted words, because a word such as "overjoyed" may describe somebody else there. The critic leaves out the person who is spoken to, and stays silent when only "he" or "she" speaks. So it may miss a wrong speaker in such a sentence. The number of invented quotations found is the same as before (112).
+
+**After a review of the whole code, the same day,** all faults it found were repaired, nearly every one with a test of its own. In the answers and the setup: claims without a source were shown in plain lists; true sentences of the story were lost when a source was corrected; short sourced answers were taken for refusals; broken-off and shortened replies looked complete; request words were taken for names; names in small letters were not recognised; and a failed build, a bad download or a damaged file could stop the app. On the page and around it: Stop did not free the model; a large photo, a long question or a taken port gave a wrong or technical message; divider lines started a second try; empty chapter notes counted as done; a missing speech language was blamed on the recording; the engine answered under foreign names. Measured without a language model:
+
+- **Small letters:** of the 25 two-sided questions among the 138 test questions, 23 are now divided correctly when typed in small letters; before, none was.
+- **796 saved answers through the old and the new checker:** 284 lines without a source are gone, mostly introductions such as "To answer this question"; no line with a source is gone from a plain list. In 20 thoughtful answers whose facts had bullets instead of numbers, the story now keeps to the facts, as it already did for numbered ones.
 
 ## Pictures and sound
 

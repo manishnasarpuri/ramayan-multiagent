@@ -1,6 +1,6 @@
 """HTTP endpoints; each function only translates between HTTP and the injected collaborators.
 
-Stage 2 of 9: receives the question, handles one at a time and sends the answer back.
+In the engine: receives the question, handles one at a time and sends the answer back.
 """
 import base64  # recordings arrive as text
 import logging  # records failures the user only sees as a short message
@@ -15,7 +15,7 @@ from fastapi.responses import StreamingResponse  # stream replies
 from ramayana_rag import question_log  # explains what happens
 from ramayana_rag.api.schemas import AskRequest, ChapterResponse, HearRequest, HearResponse, ModelRequest, ModelResponse, PassageResponse, StatusResponse  # request and reply models
 from ramayana_rag.api.streaming import format_event, on_one_thread  # SSE frame builder and single-thread runner
-from ramayana_rag.llm.errors import LLMUnavailableError  # raised when the model server cannot be reached
+from ramayana_rag.llm.errors import LLMUnavailableError, Stopped  # raised when the model server cannot be reached
 from ramayana_rag.llm.model_lock import MODEL_LOCK  # the lock every model call shares
 from ramayana_rag.voice.listener import CannotListen  # says why a recording was not understood
 
@@ -60,6 +60,8 @@ def build_router(agent, status_source: Callable[[], dict], passage_lookup: Calla
                     for name, payload in agent.stream(request.question, request.kanda, request.conversation, request.quick, request.picture, request.thoughtful):  # progress then result
                         data = asdict(payload) if name == "final" else {"text": payload}  # answer record or status text
                         yield format_event(name, data)  # one frame
+                except Stopped:  # the reader has left
+                    pass  # nobody waits for a reply
                 except LLMUnavailableError as error:  # the model cannot be used
                     question_log.problem(f"{error.advice} ({error})")  # in the report
                     yield format_event("error", {"text": error.advice})  # say what to do
@@ -70,7 +72,7 @@ def build_router(agent, status_source: Callable[[], dict], passage_lookup: Calla
                 finally:  # answered, failed or abandoned
                     asking.discard(mark)  # no longer waiting
 
-        return StreamingResponse(on_one_thread(events()), media_type="text/event-stream")  # SSE reply
+        return StreamingResponse(on_one_thread(events(), format_event("wait", {})), media_type="text/event-stream")  # SSE reply
 
     @router.post("/api/model", response_model=ModelResponse)  # the switch on the page
     def model(request: ModelRequest) -> ModelResponse:  # takes as long as the connection test

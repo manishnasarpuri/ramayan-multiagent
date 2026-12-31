@@ -20,3 +20,8 @@ def test_divide(question, parts):  # every case
 
 def test_names_leave_out_question_words_and_titles():  # who is asked about
     assert names("Why did King Dasaratha send Rama away? Rama left.") == ["Dasaratha", "Rama"]  # each once
+
+
+@pytest.mark.parametrize("question", ["Describe Sita.", "Explain why Sita left.", "Tell me about Sita", "List the words of Sita", "Can Sita forgive?", "Are there others like Sita?", "For whom did Sita wait?"])  # requests, not people
+def test_the_first_word_of_a_request_is_no_name(question):  # it would start a needless search
+    assert names(question) == ["Sita"]  # she alone

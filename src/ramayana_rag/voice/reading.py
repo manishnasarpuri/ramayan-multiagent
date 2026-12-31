@@ -1,6 +1,6 @@
 """One reading by the storyteller, made in the background, so that the page never has to wait for it.
 
-Stage 9 of 9: the page starts it, looks in now and then for finished parts, and may stop it.
+The page starts it, looks in now and then for finished parts, and may stop it.
 """
 import threading  # works beside the page
 from contextlib import closing  # ends the helper in every case

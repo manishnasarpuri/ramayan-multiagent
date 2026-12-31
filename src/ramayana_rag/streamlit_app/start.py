@@ -1,12 +1,13 @@
 """The start page: scene, question box, journey, people, riddles and the leaf of the day.
 
-Stage 1 of 9: offers questions before one is typed.
+On the page: offers questions before one is typed.
 """
 import random  # order of the riddles and their answers
 from datetime import date  # today
 
 import streamlit as st  # page elements
 
+from ramayana_rag.config.settings import LONGEST_QUESTION  # of the box
 from ramayana_rag.streamlit_app import client, look, passages, story  # book text, looks, chapter window and content
 
 state = st.session_state  # kept while the browser tab is open
@@ -161,7 +162,7 @@ def show(book: str | None):  # an empty conversation
     else:  # the walk needs the room
         st.html(look.strip(book))  # a low picture
     with st.container():  # inside the page, because a box at the bottom makes the page open scrolled down
-        typed = st.chat_input("Ask about the Ramayana, speak, or add a picture", key="first-question", accept_file=True, file_type=PICTURES, accept_audio=True)  # right below the picture
+        typed = st.chat_input("Ask about the Ramayana, speak, or add a picture", key="first-question", max_chars=LONGEST_QUESTION, accept_file=True, file_type=PICTURES, accept_audio=True)  # right below the picture
     names = [":material/map: The journey", ":material/groups: The people", ":material/psychology_alt: Who am I?", ":material/history_edu: Leaf of the day"]  # one at a time
     asked = None  # nothing yet
     for tab, draw in zip(st.tabs(names), (show_journey, show_people, show_riddle, show_leaf)):  # each with its own drawing

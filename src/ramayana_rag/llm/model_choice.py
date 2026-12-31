@@ -1,6 +1,6 @@
 """The switch between the local model and OpenAI. It moves only after the connection was tested.
 
-Before stage 1: the reader chooses who writes. Stages 3, 5, 6 and 7 of 9: every model call goes to the chosen one.
+The reader chooses who writes, and every call of a language model goes to the chosen one.
 """
 import logging  # details of an unexpected failure
 from typing import Callable, Iterator  # types of the tests and the pieces

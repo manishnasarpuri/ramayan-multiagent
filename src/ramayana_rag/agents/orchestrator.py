@@ -27,13 +27,14 @@ MOST_ROUNDS = 2  # the research agent may be sent back once
 class Orchestrator:  # the orchestrator
     """Knows the order of the agents and nothing about how they work."""
 
-    def __init__(self, research: ResearchAgent, coverage: CoverageAgent, writer: WriterAgent, checker: CheckerAgent, picture: PictureAgent, feeling: FeelingAgent, critic: CriticAgent, wisdom: WisdomAgent) -> None:  # all injected
-        """Keep the agents."""
+    def __init__(self, research: ResearchAgent, coverage: CoverageAgent, writer: WriterAgent, checker: CheckerAgent, picture: PictureAgent, feeling: FeelingAgent, critic: CriticAgent, wisdom: WisdomAgent, spell: Callable[[str], str] = str) -> None:  # all injected
+        """Keep the agents, and what gives the names in a question their capital letters."""
+        self._spell = spell  # the rules of the agents know a name by its capital letter
         self._research, self._coverage, self._writer, self._checker, self._picture, self._feeling, self._critic, self._wisdom = research, coverage, writer, checker, picture, feeling, critic, wisdom  # one job each
 
-    def answer(self, question: str, kanda: str | None = None) -> Answer:  # everything at once, for tests
+    def answer(self, question: str, kanda: str | None = None, thoughtful: bool = False) -> Answer:  # everything at once, for tests
         """Return the final answer without the progress."""
-        return [payload for kind, payload in self.stream(question, kanda) if kind == "final"][-1]  # there is always one
+        return [payload for kind, payload in self.stream(question, kanda, thoughtful=thoughtful) if kind == "final"][-1]  # there is always one
 
     def see(self, picture: str) -> Seen:  # before anything else
         """Return what a picture shows."""
@@ -44,7 +45,7 @@ class Orchestrator:  # the orchestrator
         if not question.strip():  # nothing to do
             yield "final", Answer(EMPTY_REPLY, [], 0, [], None, ["rejected an empty question"])  # clear message
             return  # done
-        board = Board(question, kanda, quick, thoughtful)  # empty board
+        board = Board(self._spell(question), kanda, quick, thoughtful)  # empty board
         question_log.step("Orchestrator", f"research, then {'coverage, feeling and wisdom together' if thoughtful else 'coverage'}, then writer ({'a thoughtful explanation' if thoughtful else 'points'}) with checker and critic together")  # the plan
         yield "status", "Searching the chapters"  # tell the caller
         self._research.run(board)  # first round
@@ -55,7 +56,7 @@ class Orchestrator:  # the orchestrator
             self._research.look_again(board, missing)  # with the names that were missing
             missing = self._look_over(board)  # better now?
         if not board.evidence:  # nothing at all
-            yield "final", Answer(NOT_IN_TEXT, [], board.rounds, board.parts, question, board.trace)  # no model call is needed
+            yield "final", Answer(NOT_IN_TEXT, [], board.rounds, board.parts, board.question, board.trace)  # no model call is needed
             return  # done
         if keep is not None:  # for follow-up questions
             keep(board.checks)  # text of the book, not facts
@@ -72,7 +73,7 @@ class Orchestrator:  # the orchestrator
 
     def stream_from(self, question: str, evidence: list[Hit], thoughtful: bool = False) -> Iterator[tuple[str, object]]:  # no search
         """Answer from paragraphs that were found earlier, with the same events."""
-        board = Board(question, thoughtful=thoughtful, evidence=evidence, trace=[f"answered from {len(evidence)} paragraphs already read"])  # no search
+        board = Board(self._spell(question), thoughtful=thoughtful, evidence=evidence, trace=[f"answered from {len(evidence)} paragraphs already read"])  # no search
         if thoughtful:  # moving paragraphs are marked for every new question
             self._feeling.run(board)  # quick
             self._wisdom.run(board)  # quick as well
@@ -80,7 +81,7 @@ class Orchestrator:  # the orchestrator
 
     def covers(self, question: str, evidence: list[Hit], kanda: str | None = None) -> bool:  # is a search needed
         """Return True when paragraphs found earlier are enough for a new question."""
-        return self._research.covers(Board(question, kanda), evidence)  # the research agent knows
+        return self._research.covers(Board(self._spell(question), kanda), evidence)  # the research agent knows
 
     def _write(self, board: Board) -> Iterator[tuple[str, object]]:  # writer and checker
         """Let the writer write and the checker check, line by line and at the end."""
@@ -98,8 +99,8 @@ class Orchestrator:  # the orchestrator
             return  # done
         self._checker.run(board)  # the whole text
         self._critic.run(board)  # and who says what
-        if not board.text.strip():  # nothing stood the check
+        cited = list(dict.fromkeys(self._checker.cited(board)))  # each source once
+        if not cited:  # nothing stood the check, or nothing that is left can be checked
             yield "final", Answer(REFUSAL_SENTENCE, [], board.rounds, board.parts, board.missing or "no sentence had supported quotes", [*board.trace, "all sentences dropped"])  # say so
             return  # done
-        cited = list(dict.fromkeys(self._checker.cited(board)))  # each source once
         yield "final", Answer(board.text, cited, board.rounds, board.parts, board.missing, board.trace)  # the finished reply

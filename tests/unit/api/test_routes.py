@@ -10,6 +10,8 @@ from ramayana_rag.api.app import create_app  # factory under test
 from ramayana_rag.domain.models import Answer  # result record the fake agent returns
 from ramayana_rag.voice.listener import CannotListen  # reason for a refusal
 
+HERE = "http://127.0.0.1:8001"  # the engine answers only under the names of this computer
+
 
 class FakeAgent:  # same stream shape as ConversationAgent
     """Yields one status and one final event; records overlapping calls."""
@@ -39,7 +41,7 @@ def make_client(agent=None, status=None, lookup=None):  # builds an app with fak
     agent = agent or FakeAgent()  # default fake agent
     status = status or (lambda: {"index_ready": True, "ollama_ok": True})  # default status source
     lookup = lookup or (lambda pid: "Rama left Ayodhya." if pid == "Ayodhya 12:4" else None)  # default passage source
-    return TestClient(create_app(agent, status, lookup))  # wire and wrap
+    return TestClient(create_app(agent, status, lookup), base_url=HERE)  # wire and wrap
 
 
 def test_status_shape():  # the status route returns both flags
@@ -160,7 +162,7 @@ def test_a_recording_becomes_text_or_a_reason():  # spoken questions
         if recording != b"RIFF":  # anything else
             raise CannotListen("I did not hear any words.")  # with a reason
         return "Who was Manthara?"  # understood
-    api = TestClient(create_app(FakeAgent(), lambda: {}, lambda place: None, hear))  # with ears
+    api = TestClient(create_app(FakeAgent(), lambda: {}, lambda place: None, hear), base_url=HERE)  # with ears
     good, silent, broken = (api.post("/api/hear", json={"recording": text}) for text in ("UklGRg==", "AAAA", "?"))  # RIFF, zeros, and no base64
     assert good.json() == {"text": "Who was Manthara?"} and (silent.status_code, silent.json()["detail"]) == (422, "I did not hear any words.")  # words, or why not
     assert broken.status_code == 422 and make_client().post("/api/hear", json={"recording": "UklGRg=="}).status_code == 422  # unusable, and an engine without ears
@@ -171,7 +173,7 @@ def test_the_switch_of_the_model():  # the page moves it
     def choose(wanted):  # stands in for the real switch
         tried.append(wanted)  # remember
         return wanted == "local", "words"  # OpenAI does not work here
-    api = TestClient(create_app(FakeAgent(), lambda: {}, lambda place: None, choose=choose))  # with a switch
+    api = TestClient(create_app(FakeAgent(), lambda: {}, lambda place: None, choose=choose), base_url=HERE)  # with a switch
     assert api.post("/api/model", json={"model": "openai"}).json() == {"done": False, "message": "words"}  # with the reason
     assert api.post("/api/model", json={"model": "local"}).json()["done"] and tried == ["openai", "local"]  # switched
     assert api.post("/api/model", json={"model": "other"}).status_code == 422 and len(tried) == 2  # unknown models are not tried
@@ -182,3 +184,14 @@ def test_the_advice_of_the_model_reaches_the_page():  # such as an empty account
     from ramayana_rag.llm.errors import LLMUnavailableError  # with advice
     text = make_client(BrokenAgent(LLMUnavailableError("429", "There is no credit left."))).post("/api/ask", json={"question": "q"}).text  # ask
     assert "There is no credit left." in text and "Ollama" not in text  # the right advice
+
+
+def test_only_this_computer_is_answered():  # a foreign page may pretend to be this address
+    assert make_client().get("/api/status", headers={"Host": "evil.example"}).status_code == 400  # refused
+    assert all(make_client().get("/api/status", headers={"Host": name}).status_code == 200 for name in ("127.0.0.1:8001", "localhost:8001"))  # the page and the browser
+
+
+def test_a_question_has_a_greatest_length():  # the model could not read it
+    refused = make_client().post("/api/ask", json={"question": "why " * 501})  # just too long
+    assert refused.status_code == 422 and "too long" in refused.json()["detail"][0]["msg"]  # with the reason
+    assert make_client().post("/api/ask", json={"question": "why " * 500}).status_code == 200  # still accepted

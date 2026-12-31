@@ -1,11 +1,12 @@
 """Request and response models of the HTTP API.
 
-Stage 2 of 9: checks the shape of the question and of the replies.
+In the engine: checks the shape of the question and of the replies.
 """
 from typing import Literal  # only two models
 
 from pydantic import BaseModel, Field, model_validator  # base class and checks
 
+from ramayana_rag.config.settings import LONGEST_QUESTION  # what the model can still read
 from ramayana_rag.agents.picture import LARGEST_PICTURE, PictureAgent  # what a picture may be
 
 
@@ -24,6 +25,8 @@ class AskRequest(BaseModel):  # body of POST /api/ask
         """Raise if there is neither a question nor a usable picture."""
         if self.picture is not None and not PictureAgent.usable(self.picture):  # something else was sent
             raise ValueError("The picture must be a JPEG or PNG file.")  # becomes a 422 reply
+        if len(self.question) > LONGEST_QUESTION:  # such as a pasted page
+            raise ValueError(f"The question is too long. Please use at most {LONGEST_QUESTION:,} letters.")  # reported to the client as 422
         if not self.question.strip() and self.picture is None:  # nothing but whitespace
             raise ValueError("The question must not be blank.")  # becomes a 422 reply
         return self  # accepted unchanged
@@ -49,7 +52,7 @@ class StatusResponse(BaseModel):  # body of GET /api/status
     busy: bool = False  # whether a question is being answered or waiting
     chapters_noted: int = 0  # chapters that have notes
     chapters: int = 0  # chapters of the book
-    quick_ready: bool = False  # whether every chapter has notes
+    quick_ready: bool = False  # whether nearly every chapter has notes; one in a hundred may be missing
     model: str = "local"  # who writes the answers: local or openai
     model_name: str = ""  # its full name
 

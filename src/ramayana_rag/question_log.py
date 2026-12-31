@@ -1,6 +1,6 @@
 """Explains in plain words what the app does with each question, in the terminal and in a file.
 
-All stages: every stage reports here. The file stays on this computer. Nothing is written until open_log is called.
+Every agent reports here. The file stays on this computer. Nothing is written until open_log is called.
 """
 import logging  # writes to the terminal and the file
 import sys  # the terminal
@@ -52,7 +52,7 @@ def open_log(path: Path | None) -> None:  # called once, when the engine starts
         LOG.addHandler(handler)  # use it
 
 
-def begin(question: str, kanda: str | None, quick: bool, model: str = "") -> None:  # stage 3
+def begin(question: str, kanda: str | None, quick: bool, model: str = "") -> None:  # before anything else
     """Report a new question and start its clock."""
     _clock.restart()  # times count from now
     LOG.info("\n%s\nQUESTION  %s\n%s%s, %s%s, asked at %s", "=" * WIDTH, " ".join(question.split()), " " * 10, f"only {kanda}" if kanda else "all books", "Quick answer" if quick else "full answer", f", written by {model}" if model else "", time.strftime("%Y-%m-%d %H:%M:%S"))  # what was asked, and how

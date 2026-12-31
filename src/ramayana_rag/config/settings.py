@@ -1,6 +1,6 @@
 """Central settings: model names, limits, server address and storage paths.
 
-Before stage 1: read when the engine starts; its limits apply in stages 5 to 7.
+Read when the engine starts.
 """
 import os  # read the model choice from the environment for comparison runs
 from dataclasses import dataclass  # frozen record type
@@ -9,6 +9,7 @@ from pathlib import Path  # path arithmetic for storage folders
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]  # settings.py sits three levels below the project root
 DATA_DIR = PROJECT_ROOT / "data"  # parent of all generated data
+LONGEST_QUESTION = 2000  # letters; longer texts leave the model no room for the book
 
 
 @dataclass(frozen=True)  # immutable so the shared instance cannot drift

@@ -21,7 +21,7 @@ class FlakyAgent:  # fails the first call for one question, then answers
         self.fail_first = set(fail_first)  # remaining one-time failures
         self.calls = []  # every question asked
 
-    def answer(self, question: str):  # the system under test
+    def answer(self, question: str, thoughtful: bool = False):  # the system under test
         self.calls.append(question)  # record the call
         if question in self.fail_first:  # a one-time stall
             self.fail_first.discard(question)  # the next attempt succeeds
@@ -61,10 +61,10 @@ def test_question_that_keeps_failing_is_recorded_and_skipped(tmp_path):  # gives
 
     class AlwaysFails(FlakyAgent):  # a server that never recovers for one question
         """Fails every time for the first question and answers the second."""
-        def answer(self, question):  # the system under test
+        def answer(self, question, thoughtful=False):  # the system under test
             if question == "Question one?":  # the bad question
                 raise LLMUnavailableError("down")  # always fails
-            return super().answer(question)  # the good question works
+            return super().answer(question, thoughtful)  # the good question works
 
     result = metrics.run(gold, tmp_path / "out", AlwaysFails(set()), YesJudge(), lambda c: None, "judge-model", attempts=2)  # two attempts only
     assert result["errors"] == 1  # the failed question is counted as an error
@@ -81,3 +81,25 @@ def test_resume_skips_questions_already_saved(tmp_path):  # resuming an interrup
     result = metrics.run(gold, tmp_path / "out", agent, YesJudge(), lambda c: None, "judge-model", resume_from=progress)  # resume
     assert agent.calls == ["Question two?"]  # only the unfinished question is asked
     assert len(result["rows"]) == 2  # both questions appear in the summary
+
+
+def test_resume_asks_failed_questions_again(tmp_path):  # the model was not running
+    gold = tmp_path / "gold.json"  # gold file
+    write_gold(gold)  # invented questions
+    progress = tmp_path / "progress.jsonl"  # the earlier run's progress file
+    progress.write_text(json.dumps({"question": "Question one?", "type": "factual", "error": "server down"}) + "\n", encoding="utf-8")  # it failed
+    agent = FlakyAgent(set())  # no failures this time
+    result = metrics.run(gold, tmp_path / "out", agent, YesJudge(), lambda c: None, "judge-model", resume_from=progress)  # resume
+    assert agent.calls == ["Question one?", "Question two?"] and result["errors"] == 0 and len(result["rows"]) == 2  # asked again, and counted once
+    assert len(metrics.load_rows(progress)) == 2  # another resume finds both
+
+
+def test_all_questions_are_asked_by_default(tmp_path, monkeypatch):  # as the README says
+    from eval import run_eval  # the command
+    asked = []  # files and the form of the answer
+    monkeypatch.setattr(run_eval, "make_isolated_scorer", lambda gold, thoughtful: (gold.name, thoughtful))  # no model
+    monkeypatch.setattr(metrics, "run", lambda gold, *rest, scorer, **more: asked.append(scorer) or {"rows": [], "correct_counts": [0, 0]})  # nothing is asked
+    assert run_eval.main(["--out", str(tmp_path), "--thoughtful"]) == 0  # the whole command
+    assert asked == [("gold.json", True), ("holdout.json", True), ("unseen.json", True)]  # three files, in the usual form of the app
+    with pytest.raises(SystemExit):  # one progress file belongs to one file of questions
+        run_eval.main(["--resume", "x.jsonl"])  # which one is not clear

@@ -7,7 +7,8 @@ from collections import Counter  # counts how words are written
 from difflib import SequenceMatcher  # compares two spellings
 from typing import Iterable  # texts of the book
 
-FEWEST = 5  # times a name must occur in the book
+from ramayana_rag.retrieval.book_names import FEWEST, mostly_capital  # what counts as a name of the book
+
 CLOSE = 0.74  # likeness of sound from which a word is taken for one of the best-known names
 CLOSER = 0.82  # the same for all other names, which are easily mixed up
 COMMON = {"Rama", "Sita", "Lakshmana", "Hanuman", "Ravana", "Kaikeyi", "Dasaratha", "Bharata", "Sugriva", "Bali", "Jatayu", "Kumbhakarna", "Manthara", "Maricha", "Kaushalya", "Bibishana", "Indrajita"}  # asked about most, so a rougher likeness is enough
@@ -31,7 +32,7 @@ class NameFixer:  # one job: names in a heard sentence
         """Collect every word, and every name with its sound."""
         words = Counter(word for text in texts for word in re.findall(r"[A-Za-z]+", text))  # as written
         self._plain = {word for word in words if word.islower()}  # ordinary words are never changed
-        names = {word for word, times in words.items() if times >= FEWEST and len(word) > 3 and word[0].isupper() and word[1:].islower() and words[word.lower()] * 4 < times}  # nearly always with a capital letter
+        names = mostly_capital(words, FEWEST)  # nearly always with a capital letter
         self._names = {name: sound(name) for name in sorted(names | {word.capitalize() for word in extra})}  # each with its sound
 
     def fix(self, sentence: str) -> str:  # called with every spoken question

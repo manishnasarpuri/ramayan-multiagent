@@ -1,6 +1,6 @@
 """Deterministic citation helpers; no model call.
 
-Stage 8 of 9: checks every citation and quotation, point by point while stage 7 is writing.
+Used by the checker agent: checks every citation and quotation, line by line while the writer goes on.
 """
 import re  # pattern matching for tags and quotes
 import unicodedata  # strips diacritics before comparing

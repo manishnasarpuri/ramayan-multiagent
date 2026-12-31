@@ -1,6 +1,6 @@
 """Cross-encoder reranker.
 
-Stage 6 of 9: puts the sections and titles found in order.
+Search: puts the sections and facts found in order.
 """
 from sentence_transformers import CrossEncoder  # local cross-encoder model loader
 

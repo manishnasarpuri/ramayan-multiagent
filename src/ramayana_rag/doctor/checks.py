@@ -1,6 +1,6 @@
 """Environment checks: model server, models, memory, source text and index.
 
-Not a stage of answering: run by the doctor command.
+Used by the doctor command only.
 """
 from dataclasses import dataclass  # simple immutable result record
 from typing import Callable  # types of the injected readers

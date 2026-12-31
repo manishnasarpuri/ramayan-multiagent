@@ -1,6 +1,6 @@
 """Sentence-transformers embedder.
 
-Stage 6 of 9: turns the question into numbers for the search by meaning. Also used when the index is built.
+Search: turns the question into numbers for the search by meaning. Also used when the index is built.
 """
 from sentence_transformers import SentenceTransformer  # local embedding model loader
 

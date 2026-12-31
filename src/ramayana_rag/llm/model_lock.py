@@ -1,6 +1,6 @@
 """The single lock that keeps model calls from running at the same time.
 
-Stages 2 to 8 of 9: held while a question is answered, so that the next one waits.
+Held while a question is answered, so that the next one waits.
 """
 import threading  # supplies the lock
 

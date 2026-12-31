@@ -1,5 +1,6 @@
 """Tests for the helper functions behind the Streamlit page."""
 import httpx  # replies without a server
+import pytest  # expects a failure
 
 from ramayana_rag.streamlit_app import client  # module under test
 from ramayana_rag.streamlit_app.client import flowing, problems, read_events  # functions under test
@@ -49,3 +50,24 @@ def test_the_switch_of_the_model(monkeypatch):  # position, result, and an engin
     replies = [httpx.Response(200, json={"done": True, "message": "ok"}, request=request), httpx.Response(404, json={}, request=request)]  # good, and an older engine
     monkeypatch.setattr(client.httpx, "post", lambda url, json, timeout: replies.pop(0))  # no server
     assert client.choose_model("http://x", "openai") == (True, "ok") and not client.choose_model("http://x", "openai")[0]  # both
+
+
+@pytest.mark.parametrize("reply", [httpx.Response(404, text="not here"), httpx.Response(200, json=[]), httpx.Response(404, json={"detail": "Not Found"})])  # other programs on the same port
+def test_another_program_on_the_port_is_named(monkeypatch, reply):  # instead of a technical error
+    monkeypatch.setattr(client.httpx, "get", lambda url, timeout: reply)  # no server
+    assert client.problems("http://x:8001") == [client.TAKEN] and "8001" in client.TAKEN  # what is wrong
+    assert client.quick_state("http://x:8001")[0] is False and client.model_state("http://x:8001") == ("", "")  # nothing breaks
+
+
+def test_the_reason_for_a_refused_question_is_passed_on(monkeypatch):  # and not "the engine is not reachable"
+    reply = {"detail": [{"msg": "Value error, The question is too long."}]}  # as the engine says it
+    transport = httpx.MockTransport(lambda request: httpx.Response(422, json=reply))  # no server
+    monkeypatch.setattr(client.httpx, "stream", lambda method, url, json, timeout: httpx.Client(transport=transport).stream(method, url, json=json))  # the same way
+    with pytest.raises(client.NotAccepted, match="^The question is too long.$"):  # in plain words
+        list(client.stream_answer("http://x", "q", None, "c"))  # ask
+
+
+def test_an_answer_may_hold_any_sign():  # also those at which Python would split a line
+    from ramayana_rag.api.streaming import format_event  # what the engine sends
+    text = "one\u2028two\x85three"  # two rare signs
+    assert list(read_events(format_event("final", {"text": text}).splitlines())) == [("final", {"text": text})]  # unchanged

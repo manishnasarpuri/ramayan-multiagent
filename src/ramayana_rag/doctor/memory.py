@@ -1,6 +1,6 @@
 """Reads the memory available to new programs on this machine.
 
-Not a stage of answering: run by the doctor command.
+Used by the doctor command only.
 """
 import os  # page size and memory page counts
 import subprocess  # runs the macOS memory report

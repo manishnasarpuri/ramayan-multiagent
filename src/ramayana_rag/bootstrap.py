@@ -1,11 +1,12 @@
 """The only module that creates concrete classes and wires them together.
 
-Before stage 1: runs once, when the engine starts, and connects the parts used in stages 3 to 8.
+Runs once, when the engine starts, and connects the agents with the search, the models and the stores.
 """
 import json  # texts of all chapters
 import re  # parses citation-style passage ids
 import shutil  # removes the old index folder before a rebuild
 import time  # waits while a question is answered
+from dataclasses import replace  # the same settings with another folder
 from pathlib import Path  # type of the cached text location
 from typing import Callable  # type of the status function
 
@@ -22,7 +23,7 @@ from ramayana_rag.agents.wisdom import WisdomAgent  # finds teachings
 from ramayana_rag.agents.writer import WriterAgent  # writes the answer
 from ramayana_rag.config.settings import Settings  # paths, models and limits
 from ramayana_rag.domain.protocols import ChatModel, Embedder  # types of the injectable parts
-from ramayana_rag.indexing.builder import IndexBuilder  # writes all three stores
+from ramayana_rag.indexing.builder import BuildReport, IndexBuilder  # writes all three stores
 from ramayana_rag.indexing.embedder import SentenceTransformerEmbedder  # real embedder
 from ramayana_rag.indexing.keyword_index import BM25KeywordIndex  # real keyword index
 from ramayana_rag.indexing.note_store import NoteStore  # notes for quick answers
@@ -39,6 +40,7 @@ from ramayana_rag.llm.model_choice import LOCAL, OPENAI, ChosenModel, ModelChoic
 from ramayana_rag.llm.ollama_client import OllamaChatModel, httpx_post  # real chat model and transport
 from ramayana_rag.llm.openai_client import OpenAIChatModel, read_key  # the other chat model
 from ramayana_rag.retrieval.aliases import ALIASES  # spellings used in questions
+from ramayana_rag.retrieval.book_names import BookNames  # tells names from other words
 from ramayana_rag.retrieval.hierarchical import HierarchicalSearch  # chapters, then sections, then paragraphs
 from ramayana_rag.retrieval.reranker import CrossEncoderReranker  # puts texts in order
 from ramayana_rag.reasoning.answerer import Answerer  # answer writer
@@ -107,7 +109,9 @@ def build_agent(settings: Settings, choice: ModelChoice | None = None) -> Orches
     """Create every agent and return the team."""
     chat = _switched(settings, choice, _chat_model(settings))  # used by the writer, and for pictures
     words = BM25KeywordIndex(settings.index_dir / KEYWORD_FILE).words()  # every word of the book
-    return Orchestrator(ResearchAgent(build_search(settings)), CoverageAgent(words), WriterAgent(Answerer(chat, settings.written_answer, _switched(settings, choice, _steadier_model(settings)))), CheckerAgent(), PictureAgent(chat), FeelingAgent(), CriticAgent(JsonParentStore(settings.index_dir / PARENT_FILE).get), WisdomAgent())  # one job each
+    parents = JsonParentStore(settings.index_dir / PARENT_FILE)  # the full text, for the names in it and for the critic
+    book = BookNames(map(parents.get, parents.ids()), ALIASES)  # so that a question may be typed in small letters
+    return Orchestrator(ResearchAgent(build_search(settings)), CoverageAgent(words, book.names), WriterAgent(Answerer(chat, settings.written_answer, _switched(settings, choice, _steadier_model(settings)))), CheckerAgent(), PictureAgent(chat), FeelingAgent(), CriticAgent(parents.get), WisdomAgent(), book.capitals)  # one job each
 
 
 def _probe_ollama(url: str) -> bool:  # default reachability check
@@ -128,7 +132,7 @@ def build_status_source(settings: Settings, probe: Callable[[str], bool] = _prob
         """Return the readiness flags."""
         index_ready = (settings.index_dir / PARENT_FILE).exists()  # the parent file is written last by the builder
         noted = notes.places()  # chapters with notes
-        return {"index_ready": index_ready, "ollama_ok": probe(settings.ollama_url), "chapters_noted": len(noted), "chapters": len(chapters), "quick_ready": bool(chapters) and chapters <= noted,  # plain flags, no traceback
+        return {"index_ready": index_ready, "ollama_ok": probe(settings.ollama_url), "chapters_noted": len(noted), "chapters": len(chapters), "quick_ready": bool(chapters) and len(chapters - noted) * 100 <= len(chapters),  # plain flags, no traceback
                 "model": choice.current if choice else LOCAL, "model_name": choice.name if choice else settings.generator_model}  # who writes the answers
 
     return status  # the closure the API layer will call
@@ -139,6 +143,31 @@ def _http_get_text(url: str) -> str:  # default transport for the downloader
     response = httpx.get(url, timeout=120.0, follow_redirects=True)  # the archive host redirects to a storage server
     response.raise_for_status()  # turn HTTP error codes into exceptions
     return response.text  # decoded text body
+
+
+def _is_book(text: str) -> bool:  # looks for its beginning
+    """Return True when a text holds the book, and not a notice of the archive."""
+    try:  # the cleaner needs the first heading
+        return bool(clean_shastri(text))  # there it is
+    except ValueError:  # no such heading
+        return False  # something else
+
+
+def build_index(settings: Settings, embedder: Embedder | None = None) -> BuildReport:  # the build command
+    """Build a new index beside the old one and put it in its place only when it is complete, so that a failed build changes nothing."""
+    home, name = settings.index_dir.parent, settings.index_dir.name  # the new one is built next door
+    for left in [*home.glob(f"{name}.new-*"), home / f"{name}.old"]:  # from a build that was switched off in the middle
+        shutil.rmtree(left, ignore_errors=True)  # of no use
+    new, old = home / f"{name}.new-{time.time_ns()}", home / f"{name}.old"  # a name of its own, because the database remembers folders
+    try:  # it may take minutes, and may fail
+        report = build_pipeline(replace(settings, index_dir=new), embedder).run()  # every step
+        if settings.index_dir.exists():  # not the first build
+            settings.index_dir.rename(old)  # out of the way
+        new.rename(settings.index_dir)  # from now on it is used
+    finally:  # also after Ctrl+C
+        shutil.rmtree(new, ignore_errors=True)  # half an index is of no use; nothing is there after a good build
+    shutil.rmtree(old, ignore_errors=True)  # no longer needed
+    return report  # what was written
 
 
 def build_pipeline(settings: Settings, embedder: Embedder | None = None) -> IngestionPipeline:  # composition root for building
@@ -152,7 +181,7 @@ def build_pipeline(settings: Settings, embedder: Embedder | None = None) -> Inge
         chosen)  # shared embedder
     chunker = SectionChunker(settings.section_words, settings.section_step_words)  # size limits from settings
     return IngestionPipeline(  # hand every step to the pipeline
-        Downloader(_http_get_text), chunker, builder,  # fetch, split, write
+        Downloader(_http_get_text, _is_book), chunker, builder,  # fetch, split, write
         settings.source_url, settings.text_dir / RAW_FILE,  # where from and where cached
         lambda path: Path(path).read_text(encoding="utf-8"),  # load the cached file
         clean_shastri, parse_shastri)  # steps that fit the Shastri OCR text

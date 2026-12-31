@@ -22,3 +22,11 @@ def test_main_dispatches_to_the_named_handler():  # routing check
                 "doctor": lambda: calls.append("doctor") or 0}  # fake doctor
     assert main(["doctor"], handlers) == 0  # returns the handler's exit code
     assert calls == ["doctor"]  # only the named handler ran
+
+
+def test_the_page_does_not_start_beside_another_program(monkeypatch, capsys):  # both cannot use one port
+    from ramayana_rag.streamlit_app import client  # asks who is there
+    monkeypatch.setattr(client, "problems", lambda base: [client.TAKEN])  # somebody else
+    monkeypatch.setattr("subprocess.Popen", lambda *args, **more: pytest.fail("the engine was started"))  # must not happen
+    monkeypatch.setattr("signal.signal", lambda *args: None)  # leave the test program alone
+    assert main(["page"]) == 1 and client.TAKEN in capsys.readouterr().out  # said in the terminal

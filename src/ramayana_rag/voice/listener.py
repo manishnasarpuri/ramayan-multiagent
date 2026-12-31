@@ -1,6 +1,6 @@
 """Turns a recording into text with the speech recognition of macOS 26. Nothing is downloaded and nothing leaves the Mac.
 
-Before stage 1: a spoken question becomes a typed one. The small helper program is made from listen.swift when it is needed for the first time.
+Before the agents: a spoken question becomes a typed one. The small helper program is made from listen.swift when it is needed for the first time.
 """
 import subprocess  # runs the helper and the compiler
 import tempfile  # a folder that is removed afterwards
@@ -10,7 +10,8 @@ from ramayana_rag.voice.names import NameFixer  # names that were nearly underst
 
 SOURCE = Path(__file__).with_name("listen.swift")  # the helper as text
 TOOLKITS = Path("/Library/Developer/CommandLineTools/SDKs")  # where Apple's command line tools keep their parts
-LANGUAGE = "en-IN"  # Indian English, which comes with the Mac
+LANGUAGES = ("en-IN", "en-GB", "en-US")  # the first one that is installed; the Indian one knows the names best
+MISSING = "language not installed"  # said by the helper
 LONGEST_RECORDING = 8_000_000  # bytes, about four minutes
 LONGEST_WAIT = 60  # seconds for one recording
 LONGEST_BUILD = 180  # seconds for making the helper
@@ -18,6 +19,10 @@ LONGEST_BUILD = 180  # seconds for making the helper
 
 class CannotListen(Exception):  # told to the reader
     """The recording could not be turned into text; the message says why."""
+
+
+class LanguageMissing(CannotListen):  # the others may be there
+    """This Mac has no speech recognition for one language."""
 
 
 class Listener:  # one job: from sound to text
@@ -36,10 +41,19 @@ class Listener:  # one job: from sound to text
         with tempfile.TemporaryDirectory() as folder:  # the recording is not kept
             file = Path(folder) / "question.wav"  # for the helper
             file.write_bytes(recording)  # as it came
-            text = self._run([str(self._program), str(file), LANGUAGE], LONGEST_WAIT, "The Mac could not understand the recording.")  # a fraction of a second
+            text = self._understand(file)  # a fraction of a second
         if not text:  # silence, or no words
             raise CannotListen("I did not hear any words. Please speak a little louder or closer.")  # what to do
         return self._names.fix(text)  # with the book's names
+
+    def _understand(self, file: Path) -> str:  # one recording
+        """Return the words of a recording in the first English this Mac knows."""
+        for language in LANGUAGES:  # usually the first one
+            try:  # it may not be installed
+                return self._run([str(self._program), str(file), language], LONGEST_WAIT, "The Mac could not understand the recording.")  # its words
+            except LanguageMissing:  # this one is not
+                continue  # try the next
+        raise CannotListen("This Mac has no speech recognition for English yet. Add English (India) in System Settings, Keyboard, Dictation, or type the question.")  # the recording is not to blame
 
     def _make(self) -> None:  # the first time only
         """Compile the helper with the first toolkit that fits."""
@@ -60,5 +74,7 @@ class Listener:  # one job: from sound to text
         """Return what a program prints; raise CannotListen when it fails."""
         try:  # it may be missing, fail or take too long
             return subprocess.run(command, check=True, capture_output=True, text=True, timeout=seconds, stdin=subprocess.DEVNULL).stdout.strip()  # its text
-        except (OSError, subprocess.SubprocessError) as error:  # all the same for the reader
+        except (OSError, subprocess.SubprocessError) as error:  # nearly all the same for the reader
+            if MISSING in (getattr(error, "stderr", None) or ""):  # another language may work
+                raise LanguageMissing(MISSING) from error  # no fault of the recording
             raise CannotListen(failure) from error  # the details stay in the chain

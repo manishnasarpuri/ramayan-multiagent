@@ -1,18 +1,19 @@
 """The Streamlit page: chat, sources and conversations. Started with python -m ramayana_rag page.
 
-Stage 1 of 9: the question is typed here. Stage 9 of 9: the answer and its sources are shown here.
+The question is typed here, and the answer and its sources are shown here.
 """
 import base64  # sends a picture as text
 import time  # how long an answer took
 import uuid  # names for conversations
 from collections import Counter  # finds the book an answer cites most
+from contextlib import closing  # hangs up when the reader stops
 
 import httpx  # its errors are shown as a short message
 import streamlit as st  # page elements
 
-from ramayana_rag.config.settings import get_settings  # where the voice model is
+from ramayana_rag.config.settings import LONGEST_QUESTION, get_settings  # where the voice model is
 from ramayana_rag.reasoning.conversation import points_back  # recognises follow-up questions
-from ramayana_rag.streamlit_app import answer_view, client, look, speech, start, story  # answers, the API, looks, reading aloud, start page and what it tells
+from ramayana_rag.streamlit_app import answer_view, client, look, pictures, speech, start, story  # answers, the API, looks, reading aloud, start page and what it tells
 from ramayana_rag.streamlit_app.passages import API  # where the engine runs
 from ramayana_rag.voice.reading import Reading  # lets the storyteller work in the background
 from ramayana_rag.voice.storyteller import Storyteller, parts_of  # reads with feeling
@@ -281,32 +282,39 @@ def answer(asked: dict, book: str | None, quick: bool, thoughtful: bool) -> dict
         place.html(look.waiting("Reading your question"))  # until the first event
         st.html(look.FOLLOW, unsafe_allow_javascript=True)  # the window moves along while the answer grows
         try:  # the engine may stop
-            for name, data in client.stream_answer(API, "" if asked.get("picture") and asked["text"] == PICTURE_ONLY else asked["text"], book, state.current["id"], quick, thoughtful, asked.get("picture")):  # as it happens
-                if name == "status":  # a step of the work
-                    if data["text"].endswith("again") and spoken:  # the writer starts over
-                        voice.html(speech.silence(), unsafe_allow_javascript=True)  # what was said does not count
-                        spoken = 0  # from the beginning
-                    if data["text"].startswith("Searching"):  # the first long step
-                        marks.append(("Searching and choosing chapters", time.time()))  # note its start
-                    place.html(look.waiting(data["text"]))  # which one
-                elif name == "reading":  # the longest step starts
-                    marks.append(("Reading the passages", time.time()))  # note its start
-                    place.html(look.reading(data["text"]))  # which chapters
-                elif name == "partial":  # points written so far
-                    if marks[-1][0] != WRITING:  # the first point
-                        marks.append((WRITING, time.time()))  # note its start
-                    place.html(answer_view.draft(data["text"]))  # readable already
-                    lines = data["text"].splitlines()  # finished and checked
-                    if state.aloud and len(lines) > spoken:  # something new to hear
-                        sound = speech.recording("\n".join(lines[spoken:]))  # the engine goes on writing meanwhile
-                        spoken = len(lines)  # said once
-                        if sound:  # this computer has a voice
-                            voice.html(speech.queued(sound), unsafe_allow_javascript=True)  # after the lines before it
-                elif name == "final":  # finished
-                    state.unread = not spoken  # an answer from memory was not read yet
-                    return {"role": "assistant", "answer": {**data, "quick": quick, "seconds": time.time() - started, "steps": look.durations(marks, time.time())}}  # the message to keep
-                elif name == "error":  # reported by the engine
-                    return {**failed, "text": data["text"]}  # its explanation
+            with closing(client.stream_answer(API, "" if asked.get("picture") and asked["text"] == PICTURE_ONLY else asked["text"], book, state.current["id"], quick, thoughtful, asked.get("picture"))) as events:  # a click on Stop hangs up, and the engine stops the model
+                for name, data in events:  # as it happens
+                    if name == "wait":  # nothing new for half a second
+                        state.get("answering")  # reading the state lets Streamlit notice a click on Stop
+                    elif name == "status":  # a step of the work
+                        if data["text"].endswith("again") and spoken:  # the writer starts over
+                            voice.html(speech.silence(), unsafe_allow_javascript=True)  # what was said does not count
+                            spoken = 0  # from the beginning
+                        if data["text"].startswith("Searching"):  # the first long step
+                            marks.append(("Searching and choosing chapters", time.time()))  # note its start
+                        place.html(look.waiting(data["text"]))  # which one
+                    elif name == "reading":  # the longest step starts
+                        marks.append(("Reading the passages", time.time()))  # note its start
+                        place.html(look.reading(data["text"]))  # which chapters
+                    elif name == "partial":  # points written so far
+                        if marks[-1][0] != WRITING:  # the first point
+                            marks.append((WRITING, time.time()))  # note its start
+                        place.html(answer_view.draft(data["text"]))  # readable already
+                        lines = data["text"].splitlines()  # finished and checked
+                        if state.aloud and len(lines) > spoken:  # something new to hear
+                            sound = speech.recording("\n".join(lines[spoken:]))  # the engine goes on writing meanwhile
+                            spoken = len(lines)  # said once
+                            if sound:  # this computer has a voice
+                                voice.html(speech.queued(sound), unsafe_allow_javascript=True)  # after the lines before it
+                    elif name == "final":  # finished
+                        state.unread = not spoken  # an answer from memory was not read yet
+                        return {"role": "assistant", "answer": {**data, "quick": quick, "seconds": time.time() - started, "steps": look.durations(marks, time.time())}}  # the message to keep
+                    elif name == "error":  # reported by the engine
+                        return {**failed, "text": data["text"]}  # its explanation
+        except client.NotAccepted as refused:  # the engine is there, but cannot use the question
+            return {**failed, "text": str(refused)}  # its reason
+        except ValueError:  # something arrived that is no answer
+            return {**failed, "text": "The answer could not be read. Please ask again."}  # what to do
         except httpx.HTTPError:  # no connection
             return {**failed, "text": "The app's engine is not reachable. Start it and ask again."}  # what to do
     return failed  # the stream ended without an answer
@@ -352,7 +360,7 @@ if state.problem:  # a recording was not understood
 if state.heard is not None:  # a spoken question waits
     show_heard()  # to be checked
 if state.current["messages"]:  # a conversation is open
-    typed = st.chat_input("Ask about the Ramayana, speak, or add a picture", key="next-question", disabled=state.answering, accept_file=True, file_type=start.PICTURES, accept_audio=True)  # stays at the bottom
+    typed = st.chat_input("Ask about the Ramayana, speak, or add a picture", key="next-question", max_chars=LONGEST_QUESTION, disabled=state.answering, accept_file=True, file_type=start.PICTURES, accept_audio=True)  # stays at the bottom
     show_top(scene)  # way back and scene
     show_messages(state.current["messages"])  # one question in full, the others folded
 else:  # nothing asked yet
@@ -370,7 +378,11 @@ if sound is not None and not words.strip() and not files:  # only spoken
     state.heard, state.problem = ((uuid.uuid4().hex, text), None) if understood else (None, text)  # one of the two
     st.rerun()  # show it
 if words.strip() or files:  # a new question
-    picture = base64.b64encode(files[0].getvalue()).decode() if files else None  # one picture at a time
+    data = pictures.fitting(files[0].getvalue()) if files else None  # one picture at a time, a large photo made smaller
+    if files and data is None:  # a broken file
+        state.problem = "This picture cannot be opened. Please try another JPEG or PNG file."  # shown above the box
+        st.rerun()  # nothing is asked
+    picture = base64.b64encode(data).decode() if data else None  # as text for the engine
     name = uuid.uuid4().hex if picture else forget_repeat(words)  # keep a question in words only once
     state.current["messages"].append({"role": "user", "text": words.strip() or PICTURE_ONLY, "name": name, "picture": picture})  # keep the question
     state.picked, state.answering = None, True  # the new one is what matters now, and the page is locked

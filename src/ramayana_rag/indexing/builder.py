@@ -1,6 +1,6 @@
 """Writes chunks and sarga text into the three stores.
 
-Not a stage of answering: used only when the index is built, last step.
+Used only when the index is built: the last step.
 """
 from dataclasses import dataclass  # simple immutable report record
 

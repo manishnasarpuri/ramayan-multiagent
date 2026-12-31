@@ -21,7 +21,7 @@ PASSAGES = {"Test 1:1": "Anu owns the red cup.", "Test 1:2": "The blue box sits 
 class FakeAgent:  # stands in for ReasoningAgent
     """Returns a canned Answer per question."""
 
-    def answer(self, question: str, kanda=None) -> Answer:  # same call shape as the real agent
+    def answer(self, question: str, kanda=None, thoughtful=False) -> Answer:  # same call shape as the real agent
         """Return a cited answer, a cited wrong answer, or a refusal."""
         if "cup" in question:  # first question
             return Answer("Anu owns it [Test 1:1].", ["Test 1:1"], 1, [], None, [])  # correct and supported

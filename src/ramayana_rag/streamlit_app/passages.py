@@ -1,6 +1,6 @@
 """One passage of the book and the window with its whole chapter, used by the start page and below answers.
 
-Stage 9 of 9: opens the sources. Also stage 1: the leaf of the day and the riddles.
+On the page: opens the sources, the leaf of the day and the passages of the riddles.
 """
 import os  # address of the API
 

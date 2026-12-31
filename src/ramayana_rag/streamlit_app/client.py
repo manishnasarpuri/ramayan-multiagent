@@ -1,6 +1,6 @@
 """Talks to the web API for the Streamlit page; shows nothing itself.
 
-Stage 1 of 9: sends the question to the engine and receives its progress and the answer.
+On the page: sends the question to the engine and receives its progress and the answer.
 """
 import base64  # sends a recording as text
 import json  # decodes event data
@@ -9,10 +9,19 @@ from typing import Iterable, Iterator  # types of the event reader
 
 import httpx  # HTTP client
 
+from ramayana_rag.lines import whole_lines  # splits a reply
+
 ANSWER_TIMEOUT = 300.0  # seconds without any news before giving up on an answer
 LISTEN_TIMEOUT = 240.0  # seconds; the first time, the helper program is made
 SWITCH_TIMEOUT = 45.0  # seconds; longer than the engine gives its connection test
 SHORT_TIMEOUT = 5.0  # seconds for everything that needs no model
+
+NOT_REACHABLE = "The app's engine is not reachable."  # nothing answers
+TAKEN = "Another program is using port 8001, which this app needs. Stop that program and start the app again."  # somebody else answers
+
+
+class NotAccepted(Exception):  # the engine is there, but it does not take the question
+    """Raised with the reason, in words for the reader."""
 
 
 def read_events(lines: Iterable[str]) -> Iterator[tuple[str, dict]]:  # pure, so it is easy to test
@@ -25,12 +34,31 @@ def read_events(lines: Iterable[str]) -> Iterator[tuple[str, dict]]:  # pure, so
             yield name, json.loads(line[6:])  # one complete event
 
 
+def _reason(response: httpx.Response) -> str:  # of a refused question
+    """Return why the engine did not accept a question, in its own words."""
+    try:  # it sends a list of reasons
+        return response.json()["detail"][0]["msg"].removeprefix("Value error, ")  # the first one, without the technical beginning
+    except (ValueError, KeyError, IndexError, TypeError):  # another form
+        return "This question cannot be used."  # better than nothing
+
+
+def _status(base_url: str) -> dict:  # used by everything that asks how the engine is
+    """Return the engine's report on itself; raise ValueError when something else answers."""
+    status = httpx.get(f"{base_url}/api/status", timeout=SHORT_TIMEOUT).json()  # not even JSON from many programs
+    if not isinstance(status, dict):  # from another program
+        raise ValueError("no report of this engine")  # not ours
+    return status  # flags and counts
+
+
 def stream_answer(base_url: str, question: str, kanda: str | None, conversation: str, quick: bool = False, thoughtful: bool = False, picture: str | None = None) -> Iterator[tuple[str, dict]]:  # one question
     """Ask a question and yield progress, the growing answer and the final answer."""
     body = {"question": question, "kanda": kanda, "conversation": conversation, "quick": quick, "thoughtful": thoughtful, "picture": picture}  # the engine's request format
     with httpx.stream("POST", f"{base_url}/api/ask", json=body, timeout=ANSWER_TIMEOUT) as response:  # keep the reply open
+        if response.status_code == 422:  # the question or the picture cannot be used
+            response.read()  # the reason
+            raise NotAccepted(_reason(response))  # for the reader
         response.raise_for_status()  # turn HTTP error codes into exceptions
-        yield from read_events(response.iter_lines())  # events as they arrive
+        yield from read_events(whole_lines(response.iter_text()))  # events as they arrive
 
 
 def hear(base_url: str, recording: bytes) -> tuple[bool, str]:  # a spoken question
@@ -73,8 +101,8 @@ def fetch_chapter(base_url: str, place: str) -> list[str]:  # reading on from a 
 def quick_state(base_url: str) -> tuple[bool, str]:  # can the switch be used
     """Return whether quick answers are ready, and a line that says what they are or how far their preparation is."""
     try:  # the API may not be running
-        status = httpx.get(f"{base_url}/api/status", timeout=SHORT_TIMEOUT).json()  # counts
-    except httpx.HTTPError:  # no answer
+        status = _status(base_url)  # counts
+    except (httpx.HTTPError, ValueError):  # no usable answer
         return False, "Not available now"  # the missing engine is reported elsewhere
     if status.get("quick_ready"):  # every chapter has notes
         return True, "Reads short notes instead of the full text: faster, but can miss details"  # what to expect
@@ -84,7 +112,7 @@ def quick_state(base_url: str) -> tuple[bool, str]:  # can the switch be used
 def model_state(base_url: str) -> tuple[str, str]:  # position of the switch
     """Return which model writes the answers, local or openai, and its name; two empty texts when the engine cannot say."""
     try:  # the engine may not be running
-        status = httpx.get(f"{base_url}/api/status", timeout=SHORT_TIMEOUT).json()  # the engine knows, the page does not guess
+        status = _status(base_url)  # the engine knows, the page does not guess
         return status["model"], status["model_name"]  # both
     except (httpx.HTTPError, ValueError, KeyError):  # no answer, or an engine that was started before there was a switch
         return "", ""  # unknown
@@ -102,9 +130,13 @@ def choose_model(base_url: str, wanted: str) -> tuple[bool, str]:  # the reader 
 def problems(base_url: str) -> list[str]:  # readiness check
     """Return a sentence for each thing that is not ready."""
     try:  # the API may not be running
-        status = httpx.get(f"{base_url}/api/status", timeout=SHORT_TIMEOUT).json()  # both flags
+        status = _status(base_url)  # both flags
     except httpx.HTTPError:  # no answer
-        return ["The app's engine is not reachable."]  # nothing else can be known
+        return [NOT_REACHABLE]  # nothing else can be known
+    except ValueError:  # an answer, but not from this app
+        return [TAKEN]  # say who is in the way
+    if "index_ready" not in status or "ollama_ok" not in status:  # the same, in better manners
+        return [TAKEN]  # as above
     found = []  # what is missing
     if not status["index_ready"]:  # never built
         found.append("The search index has not been built.")  # say so

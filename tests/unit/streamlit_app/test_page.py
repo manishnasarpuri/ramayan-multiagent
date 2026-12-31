@@ -70,6 +70,34 @@ def test_failure_is_shown(page, monkeypatch):  # engine stopped
     assert not app.exception and "not reachable" in app.error[0].value  # clear message, no crash
 
 
+@pytest.mark.parametrize("failure, words", [(client.NotAccepted("The question is too long."), "too long"), (ValueError("broken"), "could not be read")])  # refused, and unreadable
+def test_every_failure_has_its_own_words(page, monkeypatch, failure, words):  # the engine is running
+    app, _ = page  # page only
+    def broken(*args):  # cannot be answered
+        raise failure  # as the client does
+        yield  # makes it a generator
+    monkeypatch.setattr(client, "stream_answer", broken)  # from now on
+    app.chat_input[0].set_value("Why did Rama leave?").run()  # ask
+    assert not app.exception and words in app.error[0].value and "not reachable" not in app.error[0].value  # the real reason
+    assert not app.chat_input[0].disabled  # the page can be used again
+
+
+def test_signs_of_life_are_not_shown(page, monkeypatch):  # they only let the page notice a click on Stop
+    app, _ = page  # page only
+    monkeypatch.setattr(client, "stream_answer", lambda *args: (event for event in [("wait", {}), ("status", {"text": "Searching"}), ("wait", {}), ("final", FINAL)]))  # a slow model
+    app.chat_input[0].set_value("Why did Rama leave?").run()  # ask
+    assert not app.exception and "Rama left" in said(app)  # answered as always
+
+
+def test_a_picture_that_cannot_be_opened_is_refused(page, monkeypatch):  # before anything is sent
+    app, asked = page  # page and record
+    monkeypatch.setattr("ramayana_rag.streamlit_app.pictures.fitting", lambda data: None)  # broken
+    once = [SimpleNamespace(text="", files=[SimpleNamespace(getvalue=lambda: b"x")])]  # the test tool cannot attach files
+    monkeypatch.setattr("ramayana_rag.streamlit_app.start.show", lambda book: once.pop() if once else None)  # dropped once
+    app.run()  # as if a picture had just been dropped
+    assert not app.exception and asked == [] and "cannot be opened" in app.warning[0].value  # with a reason
+
+
 def test_question_of_a_place_is_asked(page):  # map, then a card
     app, asked = page  # page and record
     app.button(key="place-4").click().run()  # open Kishkindha
@@ -351,7 +379,7 @@ def test_a_remembered_answer_is_read_aloud_too(page, monkeypatch):  # it comes a
     app, _ = page  # page only
     spoken = []  # filled by the fake
     monkeypatch.setattr(speech, "recording", lambda text: spoken.append(text))  # no voice in a test
-    monkeypatch.setattr(client, "stream_answer", lambda *args: iter([("final", FINAL)]))  # from memory
+    monkeypatch.setattr(client, "stream_answer", lambda *args: (event for event in [("final", FINAL)]))  # from memory
     app.toggle(key="aloud").set_value(True).run()  # switch it on
     app.chat_input[0].set_value("Who was Manthara?").run()  # asked before, somewhere
     app.run()  # drawn again

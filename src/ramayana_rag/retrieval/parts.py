@@ -12,7 +12,10 @@ _CLAUSE = re.compile(r",? and (?=(?:what|how|why|where|when|who|which|does|did|i
 _EARLIER = re.compile(r"\b(?:when|although|though|after|while) (?P<who>he|she|they|[A-Z][a-z]+) (?P<what>(?:had|was|were) .+?)\??$")  # what was so before, often told in another chapter
 _PRONOUN = re.compile(r"\b(?:he|she|they|his|her|their|them|him)\b", re.IGNORECASE)  # needs the name from the first half
 _FILLER = re.compile(r"\s+\beach\b|\bin tone\b", re.IGNORECASE)  # makes sense for two only
-_QUESTION_WORDS = {"How", "What", "Why", "Where", "When", "Who", "Which", "Whose", "The", "Does", "Did", "Is", "Was", "In", "After", "Before", "Ramayana", "King", "Queen", "Prince", "Princess", "Lord", "Shri", "Sage"}  # capital letters that are no names
+_QUESTION_WORDS = {"How", "What", "Why", "Where", "When", "Who", "Which", "Whose", "The", "Does", "Did", "Is", "Was", "In", "After", "Before", "Ramayana", "King", "Queen", "Prince", "Princess", "Lord", "Shri", "Sage",  # words of questions, and titles
+                   "Describe", "Explain", "Tell", "List", "Give", "Name", "Compare", "Summarise", "Summarize", "Discuss", "Narrate", "Show", "Say", "Write", "Find", "Mention", "Identify", "Please", "Let",  # requests
+                   "Can", "Could", "Do", "Are", "Were", "Will", "Would", "Should", "Has", "Have", "Had", "May", "Might", "Must", "And", "But", "So", "Then", "If", "Also", "There",  # questions that are answered with yes or no, and joining words
+                   "For", "At", "On", "By", "From", "To", "With", "Of", "During", "Under", "Between", "Against", "According", "He", "She", "They", "It", "His", "Her", "Their", "This", "That", "These", "Those"}  # capital letters that are no names
 
 
 def names(question: str) -> list[str]:  # who or what is asked about

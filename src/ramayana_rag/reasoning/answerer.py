@@ -1,17 +1,19 @@
-"""Answers from the evidence as a list of key points, or as text written from them in a second model call.
+"""Writes the answer from the paragraphs that were found, line by line.
 
-Stage 7 of 9: reads the passages and writes the points (third model call, the longest step).
+Used by the writer agent: reads the passages and writes the answer in one call, the longest step.
 """
 import re  # recognises a numbered point
 from contextlib import closing  # stops the model when enough is written
 from typing import Generator, Iterator  # return types of the line-by-line methods
 
 from ramayana_rag.domain.protocols import ChatModel  # the interface this class depends on
+from ramayana_rag.llm.errors import LLMUnavailableError, ReplyCut  # a reply without its end
 from ramayana_rag.reasoning.citations import name_numbers  # turns passage numbers into places in the book
 from ramayana_rag.reasoning.prompts import MOST_POINTS, REFUSAL_SENTENCE, THOUGHTFUL_PARTS, answer_messages, points_messages  # prompt text lives in prompts.py
 
 
 START_AGAIN = None  # yielded when the lines so far do not count
+CUT = object()  # yielded at the end when the reply was stopped before it was finished
 _ITEM = re.compile(r"\s*(?:\d+[.)]|[-*\u2022])\s")  # the start of a point
 _SOURCE = re.compile(r"[\[\u3010][^\]\u3011]*[\]\u3011]")  # numbers of passages
 
@@ -38,11 +40,12 @@ class Answerer:  # one job: writing answers
         """Return the answer text for the question grounded in the hits, or the refusal when no point was found."""
         finished: list[str] = []  # lines that stand
         for line in self.lines(question, hits):  # as they are written
-            finished = [] if line is START_AGAIN else [*finished, line]  # forget a try that went wrong
+            if line is not CUT:  # what came before a cut stands
+                finished = [] if line is START_AGAIN else [*finished, line]  # forget a try that went wrong
         return "\n".join(finished)  # every line at once
 
-    def lines(self, question: str, hits, thoughtful: bool = False, feelings=(), sides=(), teachings=()) -> Iterator[str | None]:  # the same answer, line by line
-        """Yield each line of the answer, with citation tags, as soon as it is complete; START_AGAIN means that the lines so far do not count."""
+    def lines(self, question: str, hits, thoughtful: bool = False, feelings=(), sides=(), teachings=()) -> Iterator[object]:  # the same answer, line by line
+        """Yield each line of the answer, with citation tags, as soon as it is complete; START_AGAIN means that the lines so far do not count, CUT that the end is missing."""
         if thoughtful or not self._written:  # the points are complete, cited statements
             yield from self._points(question, hits, thoughtful, feelings, sides, teachings)  # they are the answer
             return  # no second call
@@ -65,30 +68,38 @@ class Answerer:  # one job: writing answers
         waiting, written, seen = "", 0, set()  # text of the line being written, points finished, and their words
         heading = ""  # a heading that stands on a line of its own
         held: list[str] = []  # lines before the first point, such as "A complete answer needs these points:"
-        with closing(chat.stream("generator", messages)) as pieces:  # closing it stops the model
-            for piece in pieces:  # a few letters at a time
-                *finished, waiting = (waiting + piece).split("\n")  # whole lines and the start of the next
-                for line in filter(str.strip, finished):  # usually none or one; blank lines say nothing
-                    if line.strip(" *#:") in THOUGHTFUL_PARTS:  # its text comes on the next line
-                        heading = line.strip(" *#:") + ": "  # keep it for then
-                        continue  # nothing to show yet
-                    line, heading = heading + line.strip(), ""  # one line for each part
-                    if not seen and _refuses(line):  # the passages do not hold the answer
-                        yield REFUSAL_SENTENCE  # this and nothing else
-                        return False  # stop the model, which would tell something else instead
-                    if not seen and not _ITEM.match(line) and not _SOURCE.search(line):  # it says nothing about the book
-                        held.append(line.strip())  # shown only when no point follows
-                        continue  # wait for the first point
-                    if _ITEM.match(line) and written == MOST_POINTS:  # a thoughtful answer goes on after the points
-                        continue  # one point too many
-                    if _words(line) in seen:  # said before, so the rest would be the same again
-                        return True  # stop the model
-                    seen.add(_words(line))  # remember it
-                    yield name_numbers(line.strip(), hits)  # with places in the book
-                    written += bool(_ITEM.match(line))  # count points, not headings
-                    if written == MOST_POINTS and not thoughtful:  # the most important come first
-                        return False  # the rest is not worth the wait
-        waiting = heading + waiting.strip() if waiting.strip() else ""  # the last part may have its heading before it
+        cut = False  # was the reply stopped before it was finished
+        try:  # the greatest length may be reached at any piece
+            with closing(chat.stream("generator", messages)) as pieces:  # closing it stops the model
+                for piece in pieces:  # a few letters at a time
+                    *finished, waiting = (waiting + piece).split("\n")  # whole lines and the start of the next
+                    for line in filter(str.strip, finished):  # usually none or one; blank lines say nothing
+                        if line.strip(" *#:") in THOUGHTFUL_PARTS:  # its text comes on the next line
+                            heading = line.strip(" *#:") + ": "  # keep it for then
+                            continue  # nothing to show yet
+                        if not _words(line) and not _SOURCE.search(line):  # a divider such as "---"
+                            continue  # it says nothing, so two of them are no repetition
+                        line, heading = heading + line.strip(), ""  # one line for each part
+                        if not seen and _refuses(line):  # the passages do not hold the answer
+                            yield REFUSAL_SENTENCE  # this and nothing else
+                            return False  # stop the model, which would tell something else instead
+                        if not seen and not _ITEM.match(line) and not _SOURCE.search(line):  # it says nothing about the book
+                            held.append(line.strip())  # shown only when no point follows
+                            continue  # wait for the first point
+                        if _ITEM.match(line) and written == MOST_POINTS:  # a thoughtful answer goes on after the points
+                            continue  # one point too many
+                        if _words(line) in seen:  # said before, so the rest would be the same again
+                            return True  # stop the model
+                        seen.add(_words(line))  # remember it
+                        yield name_numbers(line.strip(), hits)  # with places in the book
+                        written += bool(_ITEM.match(line))  # count points, not headings
+                        if written == MOST_POINTS and not thoughtful:  # the most important come first
+                            return False  # the rest is not worth the wait
+        except ReplyCut:  # the end is missing
+            cut, waiting = True, ""  # the line that was being written says nothing certain
+            if not seen:  # not one finished point
+                raise LLMUnavailableError("the reply was cut before its first point", "The model used up its whole length without an answer. Please ask again, or ask a shorter question.") from None  # not the same as "not in the book"
+        waiting = heading + waiting.strip() if _words(waiting) or _SOURCE.search(waiting) else ""  # the last part may have its heading before it
         if not seen and _refuses(waiting):  # the whole reply is a refusal
             yield REFUSAL_SENTENCE  # in the usual words
         elif waiting.strip() and _words(waiting) not in seen and not (_ITEM.match(waiting) and written == MOST_POINTS):  # the last line has no line break after it
@@ -97,4 +108,6 @@ class Answerer:  # one job: writing answers
             yield name_numbers(waiting.strip(), hits)  # finish with it
         elif not seen:  # nothing but such lines
             yield from held  # better than nothing
+        if cut:  # the reader has to know
+            yield CUT  # after the last finished line
         return False  # nothing was repeated

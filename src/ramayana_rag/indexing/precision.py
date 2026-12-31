@@ -1,6 +1,6 @@
 """Picks the number format for the local search models, which share memory with the answering model.
 
-Before stage 1: used when the search models of stage 6 are loaded.
+Used when the search models are loaded.
 """
 from threading import Lock  # one search at a time on the graphics chip
 

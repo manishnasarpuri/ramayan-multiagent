@@ -1,6 +1,6 @@
 """How the Streamlit page looks: colours, pictures and small pieces of HTML; no behaviour.
 
-Stages 1 and 9 of 9: how the page looks while asking, waiting and reading.
+On the page: how it looks while asking, waiting and reading.
 """
 import html  # makes text safe inside HTML
 import re  # finds citation tags

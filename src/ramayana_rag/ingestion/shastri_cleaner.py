@@ -1,6 +1,6 @@
 """Removes the archive.org front matter, OCR spacing and page furniture from the Shastri OCR text.
 
-Not a stage of answering: used only when the index is built, second step.
+Used only when the index is built: the second step.
 """
 import re  # line patterns for headings and page furniture
 

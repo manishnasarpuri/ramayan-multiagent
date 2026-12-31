@@ -30,3 +30,13 @@ def test_a_mac_without_the_tools_is_told_what_is_missing(tmp_path, monkeypatch):
     monkeypatch.setattr(listener, "TOOLKITS", tmp_path)  # an empty folder
     with pytest.raises(CannotListen, match="xcode-select"):  # how to get them
         Listener(tmp_path / "bin" / "listen", NameFixer([])).hear(SOUND)  # the helper does not exist
+
+
+def test_another_english_is_used_when_the_first_is_missing(tmp_path):  # not every Mac has the Indian one
+    only = 'if [ "$2" = "en-US" ]; then echo "Who is Ravna in $2?"; else echo "language not installed" >&2; exit 1; fi'  # a Mac from the shop
+    assert ears(tmp_path, only).hear(SOUND) == "Who is Ravana in en-US?"  # it understands English all the same
+
+
+def test_a_mac_without_the_language_is_told_so(tmp_path):  # the recording is not to blame
+    with pytest.raises(CannotListen, match="speech recognition for English"):  # what is missing
+        ears(tmp_path, 'echo "language not installed" >&2; exit 1').hear(SOUND)  # none of them

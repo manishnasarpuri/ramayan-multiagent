@@ -11,8 +11,9 @@ An app that answers questions about the Valmiki Ramayana from Hari Prasad Shastr
 | **see how the book is prepared** for searching | [Video 1: preparing the book](https://github.com/manishnasarpuri/ramayan-multiagent/raw/main/docs/guide/1-preparing-the-book.mp4) (about 4 minutes) |
 | **see how a question becomes an answer** | [Video 2: from question to answer](https://github.com/manishnasarpuri/ramayan-multiagent/raw/main/docs/guide/2-from-question-to-answer.mp4) (about 5 minutes) |
 | **read how it is built,** with test results and limits | [Design document](docs/design.md) |
+| **walk through the code,** function by function | [Code walkthrough](docs/code-walkthrough.md), with flow diagrams and links to the lines |
 
-The videos have a voice and captions. GitHub cannot play files of this size in the browser, so a click **downloads** the video (18 to 28 MB); then open it on your computer. After the setup below, you also find everything in the folder `docs/guide`.
+The videos have a voice and captions. GitHub cannot play files of this size in the browser, so a click **downloads** the video (18 to 28 MB); then open it on your computer. **No sound?** VS Code plays these videos without it; open them in QuickTime Player or another video program. After the setup below, you also find everything in the folder `docs/guide`.
 
 ## What it can do
 
@@ -112,14 +113,14 @@ The Terminal then explains what the app does with every question: how it was und
 
 - **Who writes the answers**, at the top of the sidebar: *Local* (Gemma on your computer, the usual way) or *OpenAI*. See [below](#using-openai-instead-of-the-local-model).
 - Type a question, or click one on the map or under a character.
-- Use full names in the first question. After that, "he", "she" and "that" are understood.
+- Use full names in the first question; small letters are fine. After that, "he", "she" and "that" are understood.
 - **Limit to a book** in the sidebar searches only one of the seven books.
 - "How I answered" under an answer shows how long each step took.
 - **Your questions** in the sidebar lists everything you asked; click one to see its answer. **Back to the journey** above the chat leads to the start page.
-- While an answer is being written the other buttons are locked. **Stop** gives it up.
+- While an answer is being written the other buttons are locked. **Stop** gives it up at once, also while the model is still reading.
 - **Thoughtful answer** is switched on at first: the facts, then the story made of them. "What stays with us" is an interpretation. Switch it off for the facts alone.
-- **A picture:** click the plus sign in the question box, or drop a PNG or JPEG there.
-- **Speak:** click the microphone in the question box, speak, click the tick. Correct a name if needed, then click **Ask**. The browser asks once whether it may use the microphone. Needs macOS 26 with Indian English speech recognition.
+- **A picture:** click the plus sign in the question box, or drop a PNG or JPEG there. A large photo is made smaller on your computer first.
+- **Speak:** click the microphone in the question box, speak, click the tick. Correct a name if needed, then click **Ask**. The browser asks once whether it may use the microphone. Needs macOS 26 with speech recognition for English; the Indian one knows the names best.
 - **Listen** below an answer reads it aloud with feeling, by a storyteller's voice if step 7 was done, otherwise by the voice of the Mac; the switch **Read answers aloud** does it for every new answer.
 - **Quick answer** in the sidebar reads the notes instead of the full text. Use it for the main story; for exact numbers and less known names, leave it off.
 - Conversations are not saved. They are gone when you reload the page or stop the app.
@@ -150,11 +151,14 @@ The app first asks OpenAI for one word. Only when the internet, the key, the mod
 | An answer is wrong or incomplete | Look in `data/logs/questions.log`: was the right chapter found, chosen and read? If not, ask again with the full names or limit the question to a book. |
 | "The app's engine is not reachable" | Wait half a minute after starting, longer the first time, then reload the page. |
 | `doctor` says a model is missing | Run step 3. |
+| "The book could not be downloaded" | archive.org is not reachable or offline. Run step 4 again later; nothing was changed. |
+| "The local model stopped before the answer was finished" | Close other programs, because memory probably ran out, and ask again. |
 | Answers take much longer than a minute | Close other programs, above all ones that use much memory. Stop the notes command if it is running. |
 | The Mac is slow while you build the index again | Stop the app first and free the language model's memory with `ollama stop gemma4:12b-it-qat`. It is loaded again with the next question. |
 | "Unauthenticated requests to the HF Hub" in the Terminal | Nothing to do. This warning is harmless. |
 | "No such file or directory: .venv/bin/python" | Go to the project folder first: `cd "/path/to/Ramayana Multimodal RAG"`. |
-| The page does not open | Another program may use port 8503 or 8001. Stop it and start the app again. |
+| "Another program is using port 8001", or the page does not open | Another program uses port 8001 or 8503. Stop it and start the app again. |
+| "No usable notes for ... chapters" | Run step 6 again; only these chapters are written once more. |
 
 ## Your data
 
@@ -180,6 +184,7 @@ The build step downloads the translation from archive.org to `data/ramayana/`. T
 ## For developers
 
 - **[Design](docs/design.md):** the agents, the search, results and weaknesses
+- **[Code walkthrough](docs/code-walkthrough.md):** which function runs when, with every if and else. After a change of the code, `python docs/walkthrough_lines.py` puts its line numbers right
 - **Overview on one page:** `docs/architecture-overview.html`
 
 | Command | What it does |
@@ -190,7 +195,7 @@ The build step downloads the translation from archive.org to `data/ramayana/`. T
 | `python -m ramayana_rag serve` | starts only the engine, on port 8001 |
 | `python -m ramayana_rag doctor` | checks the setup |
 | `python -m pytest` | runs the automatic tests, without models |
-| `python eval/run_eval.py` | asks the 138 test questions in `data/eval/` with the real models |
+| `python eval/run_eval.py` | asks the 138 test questions in `data/eval/` with the real models; add `--thoughtful` for thoughtful answers instead of plain lists |
 
 Run them with `.venv/bin/python`.
 

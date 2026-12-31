@@ -1,14 +1,16 @@
 """Chat client for the local Ollama server.
 
-Stages 3, 5, 6 and 7 of 9: every model call goes through here.
+The usual model: one call for a new question, and one more for a picture or a follow-up.
 """
 import json  # decodes the lines of a streamed reply
 from typing import Callable, Iterator  # types of the injected HTTP functions
 
 import httpx  # real HTTP library, used only by the default post function
 
-from ramayana_rag.llm.errors import LLMUnavailableError  # raised when Ollama cannot be reached
+from ramayana_rag.lines import whole_lines  # splits a reply
+from ramayana_rag.llm.errors import LLMUnavailableError, ModelFailedError, ReplyCut  # raised when Ollama cannot be reached
 from ramayana_rag.llm.model_lock import MODEL_LOCK  # shared lock held for every call
+from ramayana_rag.llm.stopping import stoppable  # the reader may click Stop
 
 MAX_REPLY_TOKENS = 4000  # reasoning and answer together; stops a model that keeps reasoning without answering
 
@@ -18,16 +20,17 @@ HttpStream = Callable[[str, dict], Iterator[dict]]  # the same, but returns the 
 
 def httpx_post(url: str, payload: dict) -> dict:  # production transport, wired in bootstrap
     """POST the payload as JSON and return the decoded reply."""
-    response = httpx.post(url, json=payload, timeout=240.0)  # four minutes: a reasoning model may need one or two, longer waits mean Ollama has stalled
+    with stoppable() as extra, httpx.Client(timeout=240.0) as web:  # the reader may leave in the meantime
+        response = web.post(url, json=payload, extensions=extra)  # four minutes: a reasoning model may need one or two, longer waits mean Ollama has stalled
     response.raise_for_status()  # turn HTTP error codes into exceptions
     return response.json()  # decode the JSON body
 
 
 def httpx_stream(url: str, payload: dict) -> Iterator[dict]:  # production transport for replies shown while they are written
     """POST the payload and yield each decoded line of the reply as it arrives."""
-    with httpx.stream("POST", url, json=payload, timeout=240.0) as response:  # the first line may take as long as reading the prompt
+    with stoppable() as extra, httpx.Client(timeout=240.0) as web, web.stream("POST", url, json=payload, extensions=extra) as response:  # the first line may take as long as reading the prompt
         response.raise_for_status()  # turn HTTP error codes into exceptions
-        for line in response.iter_lines():  # one JSON object per line
+        for line in whole_lines(response.iter_text()):  # one JSON object per line
             if line.strip():  # skip keep-alive blanks
                 yield json.loads(line)  # decoded piece
 
@@ -68,6 +71,12 @@ class OllamaChatModel:  # implements the ChatModel protocol
         """Return the error shown when the server cannot be reached."""
         return LLMUnavailableError(f"Ollama is not reachable at {self._url}: {error}")  # friendly message
 
+    def _failed(self, detail: str, status: int = 500) -> ModelFailedError:  # reachable, but no finished answer
+        """Return the error shown when the server refuses a request or breaks off."""
+        if status == 404:  # Ollama does not know the model
+            return ModelFailedError(detail, f"The local model is not installed. Run: ollama pull {self._models['generator']}")  # what to do
+        return ModelFailedError(detail, "The local model stopped before the answer was finished, perhaps because memory ran out. Close other programs and ask again.")  # the usual reason
+
     def chat(self, role: str, messages: list[dict], json_mode: bool) -> str:  # one model call
         """Return the reply of the model that serves the role."""
         payload = self._payload(role, messages, json_mode, stream=False)  # the request
@@ -76,6 +85,8 @@ class OllamaChatModel:  # implements the ChatModel protocol
                 reply = self._post(self._url, payload)  # send the request
             except (ConnectionError, TimeoutError, httpx.TransportError) as error:  # server unreachable or too slow
                 raise self._unavailable(error) from error  # friendly message
+            except httpx.HTTPStatusError as error:  # reached, but refused
+                raise self._failed(f"Ollama answered {error.response.status_code}", error.response.status_code) from error  # explained
         return reply["message"]["content"]  # the text of the model reply
 
     def stream(self, role: str, messages: list[dict]) -> Iterator[str]:  # one model call, piece by piece
@@ -84,6 +95,12 @@ class OllamaChatModel:  # implements the ChatModel protocol
         with MODEL_LOCK:  # held until the reply is complete; read it on one thread
             try:  # the transport may fail at any piece
                 for piece in self._post_stream(self._url, payload):  # each piece as it arrives
+                    if piece.get("error"):  # Ollama reports a failure inside the reply
+                        raise self._failed(f"Ollama broke off: {piece['error']}")  # half an answer is none
                     yield piece.get("message", {}).get("content", "")  # its text
+                    if piece.get("done_reason") == "length":  # no room left
+                        raise ReplyCut  # the end is missing
             except (ConnectionError, TimeoutError, httpx.TransportError) as error:  # server unreachable or too slow
                 raise self._unavailable(error) from error  # friendly message
+            except httpx.HTTPStatusError as error:  # reached, but refused
+                raise self._failed(f"Ollama answered {error.response.status_code}", error.response.status_code) from error  # explained

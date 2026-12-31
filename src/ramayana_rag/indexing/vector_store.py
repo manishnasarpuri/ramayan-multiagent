@@ -1,6 +1,6 @@
 """Chroma-backed vector store, collection 'ramayana'.
 
-Stage 6 of 9: searched by meaning. Filled when the index is built.
+Search: keeps the sections and their numbers. Filled when the index is built.
 """
 from pathlib import Path  # type of the folder location
 

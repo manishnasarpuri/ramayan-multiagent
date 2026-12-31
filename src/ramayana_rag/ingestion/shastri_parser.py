@@ -1,6 +1,6 @@
 """Splits the cleaned Shastri OCR text into kanda, chapter and paragraph passages.
 
-Not a stage of answering: used only when the index is built, third step.
+Used only when the index is built: the third step.
 
 Heading forms handled (the same shapes were measured on the local copy):
     book:    a line holding only "BOOK" and a roman numeral, with an optional full stop, or with a dash and

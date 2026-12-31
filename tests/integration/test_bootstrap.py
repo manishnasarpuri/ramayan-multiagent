@@ -17,6 +17,10 @@ def test_build_agent_returns_agent(tmp_path, monkeypatch):  # builds with every 
             """Return no chapter titles."""
             return {}  # empty index
 
+        def ids(self):  # asked for by the names of the book
+            """Return no chapters."""
+            return set()  # empty book
+
         def words(self):  # asked for by the coverage agent
             """Return no words."""
             return set()  # empty book

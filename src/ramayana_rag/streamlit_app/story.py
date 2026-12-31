@@ -1,6 +1,6 @@
 """What the start page tells: places, people, the leaf of the day, riddles and the walk; no behaviour except choosing the leaf.
 
-Stage 1 of 9: the questions, places and people offered on the start page.
+On the page: the questions, places and people offered at the start.
 """
 from dataclasses import dataclass  # small records
 from datetime import date  # chooses the leaf of the day

@@ -1,6 +1,6 @@
 """The storyteller: reads a finished answer aloud with feeling, part by part. Nothing leaves the Mac, and Gemma is not needed.
 
-Stage 9 of 9. The same word lists that the feeling agent uses for the book decide how a part is read. The voice is made by Qwen3-TTS in a helper program (speaking.py).
+The same word lists that the feeling agent uses for the book decide how a part is read. The voice is made by Qwen3-TTS in a helper program (speaking.py).
 """
 import json  # the order for the helper
 import platform  # only Macs with an Apple chip
