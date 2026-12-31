@@ -2,15 +2,15 @@
 
 First written 2026-12-24 · Manish
 
-A second version of the Ramayana app, built from the first one (`ramayan-rag-system`), which stays as it is. New here: a hierarchical search, a team of agents with an orchestrator, questions with a picture or by voice, answers read aloud, and thoughtful answers.
+An app that answers questions about the Valmiki Ramayana and names the place in the book for every fact. It has a hierarchical search, a team of agents with an orchestrator, questions with a picture or by voice, answers read aloud, and thoughtful answers.
 
-**Status:** built and tried on one Mac. Its answers were marked on a sample of 24 questions (see Thoughtful answers), but not yet against the first app.
+**Status:** built and tried on one Mac. Its answers were marked on a sample of 24 questions (see Thoughtful answers), but not yet on all test questions.
 
-## Why a second version
+## Goals
 
-- The first app calls the language model three times for a new question: to split it, to choose chapters and to write. A paid model would make this expensive.
-- It lists facts, but does not explain them.
-- It understands only text, not pictures or speech.
+- **One call of the language model for a new question,** so that a paid model stays cheap. Splitting the question and choosing the chapters is done by code.
+- **Explain, not only list:** first the facts, then the story behind them.
+- **More than text:** questions with a picture or by voice.
 
 ## Ingestion: how the book is prepared
 
@@ -38,7 +38,7 @@ This is the first step of all, and it runs once. Every later question uses its r
 
 Exact words are found with word lists (BM25) in `index_sections/keywords.pkl`; the notes as text are in `notes/notes.json`.
 
-**Commands:** `python -m ramayana_rag build` does everything except the notes, in about 3 minutes; it replaces the old index. `python -m ramayana_rag notes` writes the notes, in about 3½ hours. The numbers of cards and facts are made when the app starts for the first time, in about a minute. In this project the finished book was copied from the first app, and only the chapter cards and facts were made new.
+**Commands:** `python -m ramayana_rag build` does everything except the notes, in about 3 minutes; it replaces the old index. `python -m ramayana_rag notes` writes the notes, in about 3½ hours. The numbers of cards and facts are made when the app starts for the first time, in about a minute.
 
 ## Is it agentic AI?
 
@@ -119,9 +119,8 @@ The reader chooses at the top of the sidebar who writes. Every model call goes t
 
 | | Main 42 | Second 31 | Third 43 | All 116 |
 |---|---|---|---|---|
-| First app: 3 model calls, 6,000 words | 28 | 30 | 40 | **98** |
-| Hierarchical: 1 model call, 8,000 words | 25 | 30 | 41 | **96** |
-| Hierarchical with 6,000 words, without scenes | 22 to 25 | 27 | 39 to 40 | 89 to 91 |
+| **As built:** 8,000 words | 25 | 30 | 41 | **96** |
+| With 6,000 words, without scenes | 22 to 25 | 27 | 39 to 40 | 89 to 91 |
 
 The settings were chosen on these questions, so new questions may give a lower number. A search takes about 2.5 seconds, twice or three times that for two-sided questions. After this test, one rule was added for questions such as "when she had first been pleased". It applies to 2 of the 116 questions; one of them is now found completely, which makes 97, and the other is unchanged.
 
@@ -134,13 +133,13 @@ The usual way in this app; a switch in the sidebar gives the facts alone. The la
 
 **The checker enforces the order:** a sentence of the story is taken out when it rests only on paragraphs that no fact uses, because it may tell of another event. When the passages do not hold the answer, Gemma is stopped after saying so, and nothing else is shown.
 
-**Why facts first.** Until 2026-12-24 a thoughtful answer had up to seven told parts and no list. A review found too many mistakes in them, so four forms were compared on 24 test questions drawn at random: 20 with an answer in the book and 4 without. Marked strictly by one reader, not blind:
+**Why facts first.** Four forms of a thoughtful answer were compared on 24 test questions drawn at random: 20 with an answer in the book and 4 without. Marked strictly by one reader, not blind:
 
 | | Complete, of 20 | With a wrong statement, of 20 | Said plainly "not in the book", of 4 |
 |---|---|---|---|
-| Told parts only (before) | 11 | 11 | 1 |
+| Told parts only, no list | 11 | 11 | 1 |
 | Facts first, with instructions of their own | 12 | not counted for all | 4 |
-| **Facts first, in the words of the plain list (now)** | **15** | **4** | **4** |
+| **Facts first, in the words of the plain list (chosen)** | **15** | **4** | **4** |
 | Plain list alone | 17 | 4 | 4 |
 
 The sample is small, and 12 of the 24 questions were known while the instructions were being written. The price: the story now stays close to the facts and sounds less free than before.
@@ -178,11 +177,11 @@ The checker also takes no source from another chapter for one or two quoted word
 - **Comparison and theme questions** stay the weakest in the search.
 - **The coverage agent only knows names.** It does not notice when a part without a name is missing.
 - **Who does what:** Gemma sometimes gives an action to the wrong person. The critic only sees speech, and only when the book names the speaker plainly.
-- **Time:** about a minute for a new question, as in the first app, because more text is read in the one call.
+- **Time:** about a minute for a new question with the local model; most of it is reading and writing.
 
 ## Next
 
-- [ ] Mark the answers strictly against the first app, on all test questions and by somebody else or blind.
+- [ ] Mark the answers strictly on all test questions, by somebody else or blind.
 - [ ] A warmer story that still keeps to the facts.
 - [ ] Try real paintings.
 - [ ] Permission to use the translation, before anybody else gets the app.

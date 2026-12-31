@@ -1,8 +1,8 @@
-# The critic on every answer saved on 2026-12-23 and today: what would it change? To be judged by hand against the book.
-import json,re,glob
+# The critic on every saved answer: what would it change? To be judged by hand against the book. Give the folder with the saved answers.
+import json,re,glob,sys
 from ramayana_rag.agents.critic import CriticAgent,_QUOTATION,_SAYS,_SENTENCE
 t=json.load(open("data/index_sections/parents.json")); c=CriticAgent(t.get); T={}
-for f in glob.glob("../Ramayan RAG system/data/experiments/2026-12-23/*/ans_*.json"):
+for f in glob.glob(f"{sys.argv[1]}/*/ans_*.json"):
     for q,v in json.load(open(f)).items():
         for k,x in v.items():
             if isinstance(x,dict) and x.get("text"): T[x["text"]]=q

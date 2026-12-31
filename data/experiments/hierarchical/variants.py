@@ -29,7 +29,6 @@ def test(name,w,show=True,**k):
     if show: print(f"{name:44}"," | ".join(f"{s} {sum(map(all,m))}/{len(m)} ({sum(map(sum,m))}/{sum(map(len,m))})" for s,m in o.items()),"| gold+unseen",sum(sum(map(all,o[s])) for s in o if s!="holdout"),flush=True)
     return o
 if __name__=="__main__":
-    print("today, 3 model calls: gold 28/42 (85/105) | holdout 30/31 (62/65) | unseen 40/43 (92/96) | gold+unseen 68")
     A=dict(chapter=1,card=1)
     V={"strict: chapter vector only":dict(chapter=1),"strict: chapter vector + reranker":A,"strict + titles":{**A,"title":.5},
        "children vote: + sections":{**A,"title":.5,"sec":1},"children vote: + facts":{**A,"title":.5,"fact":1},"children vote: sections + facts":{**A,"title":.5,"sec":1,"fact":1},

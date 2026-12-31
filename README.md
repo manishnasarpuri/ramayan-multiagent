@@ -1,6 +1,6 @@
 # Ask the Ramayana: Multimodal
 
-The second version of the Ramayana app. It answers questions about the Valmiki Ramayana from Hari Prasad Shastri's translation, names the place in the book for every fact, and runs completely on your own computer, unless you switch it to OpenAI.
+An app that answers questions about the Valmiki Ramayana from Hari Prasad Shastri's translation. It names the place in the book for every fact and runs completely on your own computer, unless you switch it to OpenAI.
 
 ## Start here: guide and videos
 
@@ -14,13 +14,10 @@ The second version of the Ramayana app. It answers questions about the Valmiki R
 
 The videos have a voice and captions. GitHub cannot play files of this size in the browser, so a click **downloads** the video (18 to 28 MB); then open it on your computer. After the setup below, you also find everything in the folder `docs/guide`.
 
-## What is new
-
-Compared with the first version:
+## What it can do
 
 - **Agents:** an orchestrator leads a team that searches, looks for gaps, feelings and teachings, writes, checks, corrects and speaks, partly at the same time
 - **Hierarchical search:** from chapters to sections to paragraphs, without the language model
-- **One call of the language model** for a new question, instead of three
 - **Thoughtful answers:** first the facts with their sources, then the story behind them with its feelings and reasons, close to our own life
 - **Pictures:** ask which scene a picture shows
 - **Voice:** speak a question, and have answers read aloud
