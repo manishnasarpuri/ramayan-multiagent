@@ -2,7 +2,21 @@
 
 The second version of the Ramayana app. It answers questions about the Valmiki Ramayana from Hari Prasad Shastri's translation, names the place in the book for every fact, and runs completely on your own computer, unless you switch it to OpenAI.
 
-**New compared with the first version**
+## Start here: guide and videos
+
+| I want to ... | Open this |
+|---|---|
+| **use the app,** step by step with pictures | [User guide](docs/guide/how-to-use.pdf) (PDF, 14 pages) |
+| **watch how to use it** | [Video: how to use the app](https://github.com/manishnasarpuri/ramayan-multiagent/raw/main/docs/guide/how-to-use.mp4) (about 3 minutes) |
+| **see how the book is prepared** for searching | [Video 1: preparing the book](https://github.com/manishnasarpuri/ramayan-multiagent/raw/main/docs/guide/1-preparing-the-book.mp4) (about 4 minutes) |
+| **see how a question becomes an answer** | [Video 2: from question to answer](https://github.com/manishnasarpuri/ramayan-multiagent/raw/main/docs/guide/2-from-question-to-answer.mp4) (about 5 minutes) |
+| **read how it is built,** with test results and limits | [Design document](docs/design.md) |
+
+The videos have a voice and captions. GitHub cannot play files of this size in the browser, so a click **downloads** the video (18 to 28 MB); then open it on your computer. After the setup below, you also find everything in the folder `docs/guide`.
+
+## What is new
+
+Compared with the first version:
 
 - **Agents:** an orchestrator leads a team that searches, looks for gaps, feelings and teachings, writes, checks, corrects and speaks, partly at the same time
 - **Hierarchical search:** from chapters to sections to paragraphs, without the language model
@@ -59,7 +73,7 @@ Steps 1 to 5 are mostly downloading, about 9 GB.
 
     .venv/bin/python -m ramayana_rag build
 
-This also downloads the first search model (1.1 GB). Making the index took about 3 minutes on the test Mac, without the downloads.
+This also downloads the first search model (1.1 GB). Making the index takes a few minutes more.
 
 **5. Check the setup**
 
@@ -87,9 +101,7 @@ Without it, the voice of the Mac reads the answers.
 
 ## Use it
 
-**New here?** The [guide with pictures](docs/guide/how-to-use.pdf) (PDF, 14 pages) and the [video](docs/guide/how-to-use.mp4) (3¼ minutes, with voice and captions) show every step.
-
-**How does it work inside?** Two videos with voice and captions explain it: [preparing the book](docs/guide/1-preparing-the-book.mp4) (3½ minutes) and [from question to answer](docs/guide/2-from-question-to-answer.mp4) (a little over 5 minutes).
+**New here?** The [user guide](docs/guide/how-to-use.pdf) and the videos are listed [at the top of this page](#start-here-guide-and-videos).
 
 In the Terminal, inside the project folder:
 
