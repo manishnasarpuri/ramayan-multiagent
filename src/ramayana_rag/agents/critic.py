@@ -10,11 +10,14 @@ from typing import Callable  # type of the chapter source
 from ramayana_rag import question_log  # explains what happens
 from ramayana_rag.agents.board import Board  # shared results
 from ramayana_rag.reasoning.citations import extract_citations  # sources of a sentence
-from ramayana_rag.retrieval.speakers import PEOPLE, SPEAKING, people_in, person, speaker_at, speeches  # who speaks in the book
+from ramayana_rag.retrieval.speakers import PEOPLE, SPEAKING, WOMEN, people_in, person, speaker_at, speeches  # who speaks in the book
 
 _QUOTATION = re.compile(r'["\u201c]([^"\u201c\u201d]{3,})["\u201d]')  # words of the book
-_SAYS = re.compile(r"\b(?:sa(?:id|ys?|ying)|t(?:old|ells?|elling)|cr(?:ied|ies|y|ying)|ask(?:s|ed|ing)?|declar(?:es?|ed|ing)|exclaim(?:s|ed|ing)?|stat(?:es?|ed|ing)|repl(?:y|ies|ied|ying)|answer(?:s|ed|ing)?|lament(?:s|ed|ing)?|call(?:s|ed|ing)|speak(?:s|ing)?|spoke|warn(?:s|ed|ing)?|words)\b", re.IGNORECASE)  # the sentence lets somebody speak
+_SAYS = re.compile(r"(?<!\bas )\b(?:sa(?:id|ys?|ying)|t(?:old|ells?|elling)|cr(?:ied|ies|y|ying)|ask(?:s|ed|ing)?|declar(?:es?|ed|ing)|exclaim(?:s|ed|ing)?|stat(?:es?|ed|ing)|repl(?:y|ies|ied|ying)|answer(?:s|ed|ing)?|lament(?:s|ed|ing)?|call(?:s|ed|ing)|speak(?:s|ing)?|spoke|warn(?:s|ed|ing)?|words)\b", re.IGNORECASE)  # the sentence lets somebody speak; "as stated in" does not
 _URGES = re.compile(r"\b(?:urg(?:es|ed|ing)|tell(?:s|ing)|told|ask(?:s|ed|ing)|advis(?:es|ed|ing)|warn(?:s|ed|ing)|persuad(?:es|ed|ing)|instruct(?:s|ed|ing)|command(?:s|ed|ing)|remind(?:s|ed|ing)|assur(?:es|ed|ing)|address(?:es|ed|ing)|begg(?:ed|ing)|begs|implor(?:es|ed|ing)|order(?:s|ed|ing))\s+(?:(?:King|Queen|Prince|Princess|Shri|his|her|brother|wife|husband|the)\s+){0,3}(?P<listener>[A-Z][a-z]+)")  # one person speaks to another
+_TO = re.compile(r"(?<!\b[Aa]ccording )\b(?:un)?to\s+(?:(?:King|Queen|Prince|Princess|Shri|his|her|brother|wife|husband|the)\s+){0,3}(?P<listener>[A-Z][a-z]+)")  # "said to Rama", but "according to Rama" makes him the speaker
+_PRONOUN = re.compile(r"\b(?:he|she|they)\b", re.IGNORECASE)  # said instead of a name
+_HEADING = re.compile(r"\s*(?:(?:What|The|A)\b[\w ]{2,30}:\s+)?")  # such as "What they feel:", in which "they" is nobody who speaks
 SHORTEST = 4  # words of a quotation that is worth a sentence of its own; "cruel-hearted" is not
 _SENTENCE = re.compile(r'(?<=[.!?\]])\s+(?=[A-Z"\u201c])')  # between two sentences
 _ROLES = {"king": "dasaratha", "queen": "kaikeyi"}  # said instead of the name, in the second book only
@@ -84,12 +87,27 @@ class CriticAgent:  # one job: who says it
         found = _QUOTATION.search(sentence)  # the first quotation
         if not found or len(found[1].split()) < SHORTEST or not _SAYS.search(sentence[:found.start()]):  # only a word or two, or nobody is said to speak
             return "", "", []  # nothing to compare
-        named = people_in(sentence[:found.start()]) or [_ROLES[role] for role in _ROLES if re.search(rf"\b{role}\b", sentence[:found.start()], re.IGNORECASE) and "[Ayodhya" in sentence]  # who seems to speak
+        named = self._named(sentence[:found.start()])  # who seems to speak
+        if named is None:  # "he" or "she" may be anybody
+            return "", "", []  # not plain enough to correct
+        named = named or [_ROLES[role] for role in _ROLES if re.search(rf"\b{role}\b", sentence[:found.start()], re.IGNORECASE) and "[Ayodhya" in sentence]  # or by the title
         for tag in extract_citations(sentence) if named else []:  # where the words should be
             speaker = self._speaker(tag, found[1])  # who says them there
             if speaker:  # plainly named
                 return ("", "", []) if speaker in named or speaker in people_in(sentence) else (speaker, found[1], named)  # right, or certainly wrong
         return "", "", []  # the book does not say it plainly
+
+    @staticmethod  # needs no instance state
+    def _named(before: str) -> list[str] | None:  # the words before a quotation
+        """Return the people who may be meant as its speaker, without those who are spoken to, or None when only "he" or "she" speaks."""
+        for match in reversed([*_URGES.finditer(before), *_TO.finditer(before)]):  # everybody who is spoken to
+            before = before[:match.start("listener")] + "_" * len(match["listener"]) + before[match.end("listener"):]  # no longer a name, and all positions stay
+        pronouns = list(_PRONOUN.finditer(before, _HEADING.match(before).end()))  # every "he" and "she" behind the heading
+        if not pronouns:  # only names
+            return people_in(before)  # all of them
+        last = pronouns[-1].group().lower()  # the one nearest to the quotation
+        fitting = [name for name in people_in(before[:pronouns[-1].start()]) if last != "they" and (name in WOMEN) == (last == "she")]  # whom it may stand for
+        return fitting if people_in(before[:pronouns[0].start()]) and fitting else None  # the sentence has to begin with a name
 
     def _speaker(self, tag: str, quotation: str) -> str:  # one place
         """Return who says a quotation in the cited paragraph, or nothing."""

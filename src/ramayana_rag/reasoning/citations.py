@@ -164,27 +164,34 @@ def _settle_sentence(sentence: str, hits) -> tuple[str | None, list[str]]:  # de
     cited = extract_citations(sentence)  # tags beside the quotations
     pool = [h for h in hits if any(_covers(h, c) for c in cited)] if cited else list(hits)  # cited paragraphs, or all when nothing is cited
     haystack = _squash(" ".join(h.text for h in pool))  # their text, spacing-proof
-    missing, sources = [], []  # quotations found nowhere, and paragraphs that should be cited instead
+    chapters = {(h.kanda, h.sarga) for h in pool}  # where the cited paragraphs stand
+    missing, sources = [], []  # quotations found nowhere, and paragraphs that should be cited as well or instead
+    confirmed = False  # does the source in the sentence hold any of its quotations
     for phrase in _QUOTE.findall(sentence):  # every quotation
         if _supported(phrase, haystack):  # word for word in the cited paragraphs
+            confirmed = True  # so the source is right and has to stay
             continue  # nothing to change
-        source = next((h for h in hits if _supported(phrase, _squash(h.text))), None)  # word for word somewhere else
+        short = len(phrase.split()) <= SHORT_PHRASE  # a word such as "overjoyed" is used of many people
+        near = [h for h in hits if (h.kanda, h.sarga) in chapters] if short else hits  # so it counts only in the cited chapters
+        source = next((h for h in near if _supported(phrase, _squash(h.text))), None)  # word for word somewhere else
         if source is None:  # not word for word anywhere
-            source = max(list(pool) + list(hits), key=lambda h: _closeness(phrase, h.text), default=None)  # closest paragraph, cited ones first
+            source = max(list(pool) + list(near), key=lambda h: _closeness(phrase, h.text), default=None)  # closest paragraph, cited ones first
             close = source is not None and _closeness(phrase, source.text) >= CLOSE_ENOUGH  # only a word or two differs
-            if not close and len(phrase.split()) > SHORT_PHRASE:  # a real quotation that the evidence does not hold
+            if not close and not short:  # a real quotation that the evidence does not hold
                 missing.append(phrase)  # the sentence cannot stand
                 continue  # look at the next quotation
             sentence = re.sub(r'["\u201c]' + re.escape(phrase) + r'["\u201d]', lambda _: phrase, sentence)  # reworded, so no longer shown as a quotation
             if not close:  # a single word used for emphasis
                 continue  # it has no source to cite
-        if source not in pool:  # the citation points at the wrong paragraph
+        if source in pool:  # a near quotation of a cited paragraph
+            confirmed = True  # the source is right
+        else:  # it stands in another paragraph
             sources.append(f"[{source.kanda} {source.sarga}:{source.para_start}]")  # the right place
     if missing:  # at least one invented quotation
         return None, missing  # drop the sentence and report why
-    if sources:  # the citation has to be corrected
+    if sources:  # a source is wrong or one is not enough
         fresh = "".join(dict.fromkeys(sources))  # each right place once
-        sentence = _TAG.sub(lambda _: fresh, sentence, count=1) if len(cited) == 1 else _append_tags(sentence, fresh)  # replace a single wrong tag, otherwise add
+        sentence = _TAG.sub(lambda _: fresh, sentence, count=1) if len(cited) == 1 and not confirmed else _append_tags(sentence, fresh)  # replace a single source only when it holds none of the quotations, otherwise add
     return sentence, []  # an honest sentence
 
 

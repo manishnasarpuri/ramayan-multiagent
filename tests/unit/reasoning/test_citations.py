@@ -75,3 +75,29 @@ def test_list_items_keep_their_lines_and_are_numbered_again():  # answers are li
     kept, dropped = drop_unquoted(text, [make_hit()])  # hit text is "Rama went to the forest."
     assert kept == '1. Rama left [Ayodhya 12:4].\n2. He "went to the forest" [Ayodhya 12:4].'  # one item gone, no gap in the numbers
     assert dropped == ["fly to the moon and never return"]  # and reported
+
+
+def test_a_right_source_stays_when_another_quotation_needs_a_second_one():  # one source, two quotations
+    hits = [make_hit(text="I am fully satisfied."), make_hit(text="She was filled with wonder and delight.", start=5, end=5)]  # each paragraph holds one of them
+    text, dropped = drop_unquoted('She was "filled with wonder and delight" and "fully satisfied" [Ayodhya 12:4].', hits)  # the source fits the second quotation only
+    assert text == 'She was "filled with wonder and delight" and "fully satisfied" [Ayodhya 12:4][Ayodhya 12:5].'  # nothing right is lost
+    assert dropped == []  # both are in the book
+
+
+def test_a_right_source_stays_beside_a_near_quotation():  # a word or two differs from the book
+    hits = [make_hit(text="Cherish thy mother Kaikeyi, never be wroth."), make_hit(text="The golden deer shone.", start=5, end=5)]  # the first is only nearly quoted
+    text, _ = drop_unquoted('He said "cherish thy mother Kaikeyi and never be wroth" of "the golden deer" [Ayodhya 12:4].', hits)  # the source fits the near quotation
+    assert text == 'He said cherish thy mother Kaikeyi and never be wroth of "the golden deer" [Ayodhya 12:4][Ayodhya 12:5].'  # both sources
+
+
+def test_a_word_from_another_chapter_brings_no_source():  # the same word may describe somebody else there
+    hits = [make_hit(text="I am fully satisfied."), make_hit(text="The king was overjoyed.", sarga=14, start=19, end=19)]  # the king, not the queen
+    text, dropped = drop_unquoted('Kaikeyi was "overjoyed" and "fully satisfied" [Ayodhya 12:4].', hits)  # one word is not in the source
+    assert text == 'Kaikeyi was overjoyed and "fully satisfied" [Ayodhya 12:4].'  # no longer shown as a quotation, and no foreign source
+    assert dropped == []  # the sentence stands
+
+
+def test_a_word_from_the_same_chapter_corrects_the_source():  # the writer was one paragraph off
+    hits = [make_hit(text="He rose."), make_hit(text="These were outrageous utterances.", start=5, end=5)]  # the next paragraph
+    text, _ = drop_unquoted('He could not bear the "outrageous utterances" [Ayodhya 12:4].', hits)  # wrong number, right chapter
+    assert text == 'He could not bear the "outrageous utterances" [Ayodhya 12:5].'  # corrected as before

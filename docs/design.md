@@ -149,6 +149,15 @@ The sample is small, and 12 of the 24 questions were known while the instruction
 
 **The critic, tested on 249 saved answers:** no wrong correction there. Later one was found: Rama's words about the golden deer were given to Agastya, because Rama repeats a speech of Agastya just before (Aranya 43). There are 313 such repeated speeches in the book. The critic now stays silent after one of them; in a comparison over all 10,085 paragraphs it became silent in 126 and names nobody new. It found both known mistakes of this kind: "Woe unto me" given to the king instead of Rama, and Rama's words to Lakshmana turned around. In a sample of 24 speakers recognised in the book, all were right. **Its limit:** the book names the speaker plainly for about 40% of its speeches (921 of 2,301), and for 10 of the 22 spoken quotations in the saved answers. It stays silent on the rest.
 
+**Two faults repaired on 31 December 2026,** measured on 817 different saved lines that hold a quotation and a source:
+
+| Fault | Before | Now |
+|---|---|---|
+| Checker: a source was replaced although it was right for another quotation of the same sentence | 32 sentences | 0; the second source is added beside it |
+| Critic: a sentence was "corrected" although it named no wrong speaker, as in "She told Rama, ..." | 9 of 10 corrections | 0; the one that is left is right |
+
+The checker also takes no source from another chapter for one or two quoted words, because a word such as "overjoyed" may describe somebody else there. The critic leaves out the person who is spoken to, and stays silent when only "he" or "she" speaks. So it may miss a wrong speaker in such a sentence. The number of invented quotations found is the same as before (112).
+
 ## Pictures and sound
 
 - **Picture:** PNG or JPEG, with or without words. When nothing points to the Ramayana, the app says so and does not search. Tried with three drawings: the golden deer was recognised, two landscapes without figures were declined. Photos and paintings have not been tried.
