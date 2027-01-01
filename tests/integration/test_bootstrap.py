@@ -33,8 +33,9 @@ def test_build_agent_returns_agent(tmp_path, monkeypatch):  # builds with every 
             """Return no sections."""
             return [], []  # nothing stored
 
-    for name in ("SentenceTransformerEmbedder", "ChromaVectorStore", "BM25KeywordIndex", "JsonParentStore", "CrossEncoderReranker"):  # heavy classes
+    for name in ("SentenceTransformerEmbedder", "BM25KeywordIndex", "JsonParentStore", "CrossEncoderReranker"):  # heavy classes
         monkeypatch.setattr(bootstrap, name, Dummy)  # replace with the dummy
+    monkeypatch.setattr("ramayana_rag.indexing.vector_store.ChromaVectorStore", Dummy)  # loaded only when it is needed
     settings = Settings(index_dir=tmp_path / "index")  # temporary index folder
     assert isinstance(build_agent(settings), Orchestrator)  # wiring produced the agent
 
@@ -42,4 +43,4 @@ def test_build_agent_returns_agent(tmp_path, monkeypatch):  # builds with every 
 def test_status_source_reports_missing_index(tmp_path):  # review focus 4
     settings = Settings(index_dir=tmp_path / "none")  # folder that does not exist
     status = build_status_source(settings, lambda url: False)()  # fake probe keeps the test offline
-    assert status["index_ready"] is False and "ollama_ok" in status  # clear flags, no traceback
+    assert status["index_ready"] is False and "ollama_ok" in status and status["hosted"] is False  # clear flags, no traceback

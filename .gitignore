@@ -1,5 +1,6 @@
 .venv/
 .env
+.access
 # of the data folder only the test questions and the scripts of the experiments are shared; the rest holds the book's text, private logs or large models
 data/*
 !data/eval/

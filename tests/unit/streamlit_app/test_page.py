@@ -25,7 +25,7 @@ def said(part) -> str:  # text and HTML of the page or a part of it
 def page(monkeypatch):  # replaces everything that needs the network
     """Return the page and the list of questions the engine received."""
     asked = []  # filled by the fake
-    def stream(base, question, kanda, conversation, quick, thoughtful, picture):  # stands in for the engine
+    def stream(base, question, kanda, conversation, quick, thoughtful, picture, language=None):  # stands in for the engine
         asked.append((question, kanda, conversation, quick, thoughtful, picture))  # remember the request
         yield "status", {"text": "Searching"}  # progress
         yield "partial", {"text": "1. Rama left [Ayodhya 12:4]."}  # growing answer
@@ -93,7 +93,7 @@ def test_a_picture_that_cannot_be_opened_is_refused(page, monkeypatch):  # befor
     app, asked = page  # page and record
     monkeypatch.setattr("ramayana_rag.streamlit_app.pictures.fitting", lambda data: None)  # broken
     once = [SimpleNamespace(text="", files=[SimpleNamespace(getvalue=lambda: b"x")])]  # the test tool cannot attach files
-    monkeypatch.setattr("ramayana_rag.streamlit_app.start.show", lambda book: once.pop() if once else None)  # dropped once
+    monkeypatch.setattr("ramayana_rag.streamlit_app.start.show", lambda book, microphone=True: once.pop() if once else None)  # dropped once
     app.run()  # as if a picture had just been dropped
     assert not app.exception and asked == [] and "cannot be opened" in app.warning[0].value  # with a reason
 
@@ -277,16 +277,16 @@ def test_thoughtful_answers_show_their_parts(page, monkeypatch):  # the switch a
 
 def test_a_picture_is_sent_and_what_is_seen_is_shown(page, monkeypatch):  # without words
     app, asked = page  # page and record
-    monkeypatch.setattr("ramayana_rag.streamlit_app.start.show", lambda book: SimpleNamespace(text="", files=[SimpleNamespace(getvalue=lambda: PIXEL)]) if not asked else None)  # the test tool cannot attach files
-    monkeypatch.setitem(FINAL, "seen", "A man with a bow.")  # reply of the picture agent
+    monkeypatch.setattr("ramayana_rag.streamlit_app.start.show", lambda book, microphone=True: SimpleNamespace(text="", files=[SimpleNamespace(getvalue=lambda: PIXEL)]) if not asked else None)  # the test tool cannot attach files
+    monkeypatch.setitem(FINAL, "seen", "A man with a bow. ![x](//evil.example/a.png)")  # reply of the picture agent
     app.run()  # as if a picture had just been dropped
     assert not app.exception and asked[0][0] == "" and base64.b64decode(asked[0][5]) == PIXEL  # sent as it is
-    assert any("What I see in the picture: A man with a bow." in c.value for c in app.caption) and "Which scene does this picture show?" in said(app)  # shown above the answer
+    assert any(r"What I see in the picture: A man with a bow. !\[x\](//evil" in c.value for c in app.caption) and "Which scene does this picture show?" in said(app)  # shown above the answer
 
 
 def test_listening_plays_the_answer(page, monkeypatch):  # below the answer
     app, _ = page  # page only
-    monkeypatch.setattr(speech, "recording", lambda text: None)  # a computer without a voice
+    monkeypatch.setattr(speech, "recording", lambda text, language="en": None)  # a computer without a voice
     app.chat_input[0].set_value("Why did Rama leave?").run()  # ask
     next(b for b in app.button if (b.key or "").startswith("listen-")).click().run()  # listen
     assert not app.exception and any("cannot read aloud" in c.value for c in app.caption)  # said plainly
@@ -336,7 +336,7 @@ def test_a_failing_storyteller_is_said_plainly(page, monkeypatch):  # the helper
 def test_a_spoken_question_is_checked_before_it_is_asked(page, monkeypatch):  # names may be wrong
     app, asked = page  # page and record
     said_once = [SimpleNamespace(text="", files=[], audio=SimpleNamespace(getvalue=lambda: b"RIFF"))]  # the test tool has no microphone
-    monkeypatch.setattr("ramayana_rag.streamlit_app.start.show", lambda book: said_once.pop() if said_once else None)  # as if somebody had spoken
+    monkeypatch.setattr("ramayana_rag.streamlit_app.start.show", lambda book, microphone=True: said_once.pop() if said_once else None)  # as if somebody had spoken
     monkeypatch.setattr(client, "hear", lambda base, recording: (True, "Why did Ram leave?"))  # nearly right
     app.run()  # the recording arrives
     assert not app.exception and asked == [] and app.text_input[0].value == "Why did Ram leave?"  # shown, not asked
@@ -348,7 +348,7 @@ def test_a_spoken_question_is_checked_before_it_is_asked(page, monkeypatch):  # 
 def test_silence_is_explained(page, monkeypatch):  # nothing was said
     app, asked = page  # page and record
     said_once = [SimpleNamespace(text="", files=[], audio=SimpleNamespace(getvalue=lambda: b"RIFF"))]  # a recording
-    monkeypatch.setattr("ramayana_rag.streamlit_app.start.show", lambda book: said_once.pop() if said_once else None)  # as before
+    monkeypatch.setattr("ramayana_rag.streamlit_app.start.show", lambda book, microphone=True: said_once.pop() if said_once else None)  # as before
     monkeypatch.setattr(client, "hear", lambda base, recording: (False, "I did not hear any words."))  # reason
     app.run()  # the recording arrives
     assert not app.exception and "did not hear" in app.warning[0].value and asked == []  # said, and nothing asked
@@ -357,7 +357,7 @@ def test_silence_is_explained(page, monkeypatch):  # nothing was said
 def test_answers_are_read_aloud_while_they_are_written(page, monkeypatch):  # the switch
     app, _ = page  # page only
     spoken = []  # filled by the fake
-    monkeypatch.setattr(speech, "recording", lambda text: spoken.append(text) or b"sound")  # no voice in a test
+    monkeypatch.setattr(speech, "recording", lambda text, language="en": spoken.append(text) or b"sound")  # no voice in a test
     app.chat_input[0].set_value("Why did Rama leave?").run()  # switched off at first
     assert spoken == []  # silent
     def stream(*args):  # an engine that starts over once
@@ -378,7 +378,7 @@ def test_answers_are_read_aloud_while_they_are_written(page, monkeypatch):  # th
 def test_a_remembered_answer_is_read_aloud_too(page, monkeypatch):  # it comes at once, without growing
     app, _ = page  # page only
     spoken = []  # filled by the fake
-    monkeypatch.setattr(speech, "recording", lambda text: spoken.append(text))  # no voice in a test
+    monkeypatch.setattr(speech, "recording", lambda text, language="en": spoken.append(text))  # no voice in a test
     monkeypatch.setattr(client, "stream_answer", lambda *args: (event for event in [("final", FINAL)]))  # from memory
     app.toggle(key="aloud").set_value(True).run()  # switch it on
     app.chat_input[0].set_value("Who was Manthara?").run()  # asked before, somewhere
@@ -422,3 +422,25 @@ def test_an_older_engine_has_no_switch(page, monkeypatch):  # the page is newer 
     monkeypatch.setattr(client, "model_state", lambda base: ("", ""))  # it cannot say
     app.run()  # draw again
     assert not app.exception and any("Restart the app" in c.value for c in app.sidebar.caption)  # what to do
+
+
+def test_a_translated_answer_shows_its_headings_people_and_the_english_text(page, monkeypatch):  # chosen in the sidebar
+    app, asked = page  # page and record
+    seen = []  # languages the engine was asked for
+    def stream(base, question, kanda, conversation, quick, thoughtful, picture, language=None):  # stands in for the engine
+        seen.append(language)  # as it arrived
+        yield "final", {**FINAL, "text": "1. राम गए [Ayodhya 12:4].\nThe story: वह रोई [Ayodhya 12:4].", "english": "1. Rama left [Ayodhya 12:4].\nThe story: She wept [Ayodhya 12:4].", "language": "hi"}  # translated
+    monkeypatch.setattr(client, "stream_answer", stream)  # from now on
+    app.selectbox(key="language").set_value("hi").run()  # Hindi
+    app.chat_input[0].set_value("Why did Rama leave?").run()  # an English question
+    shown = said(app)  # everything on the page
+    assert not app.exception and seen == ["hi"] and "राम गए" in shown and "कहानी" in shown and "The story" not in shown  # heading in Hindi
+    assert any("Rama left" in text.value for text in app.text) and any(button.key.startswith("ask-Rama") for button in app.button if button.key)  # to compare, and Rama's card
+
+
+@pytest.mark.parametrize("current, words", [("local", "runs on this computer"), ("openai", "costs a little money"), ("cloudflare", "free amount")])  # what each one means
+def test_the_page_says_where_the_question_goes(page, monkeypatch, current, words):  # before anything is asked
+    app, _ = page  # page only
+    monkeypatch.setattr(client, "model_state", lambda base: (current, "name"))  # the engine knows
+    app.run()  # draw again
+    assert not app.exception and any(words in c.value for c in app.sidebar.caption)  # below the switch

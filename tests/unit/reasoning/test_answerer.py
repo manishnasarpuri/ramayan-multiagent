@@ -71,6 +71,14 @@ def test_model_is_stopped_after_the_most_points_allowed():  # the model does not
     assert len(told) == MOST_POINTS + 1 and told[-1].startswith("The story")  # the points too many are left out, the story is not
 
 
+def test_answers_stay_short():  # eight points and a long story were too much to read
+    from ramayana_rag.reasoning.prompts import MOST_POINTS, points_messages  # the limit and the instruction
+    assert MOST_POINTS == 4  # at most
+    for thoughtful in (False, True):  # both kinds of answer
+        assert "at most 4 short points" in points_messages("Who left?", [make_hit()], thoughtful)[1]["content"]  # the model is told the same number
+    assert "The story: three sentences" in points_messages("Who left?", [make_hit()], True)[1]["content"]  # and a short story
+
+
 def test_words_before_the_first_point_are_shown_only_without_points():  # they say nothing about the book
     assert list(Answerer(FakeChat(["To answer \"Who left?\", these points are needed:\n1. Rama left [1]."])).lines("Who left?", [make_hit()])) == ["1. Rama left [Ayodhya 12:4]."]  # gone
     assert list(Answerer(FakeChat(["I am not sure.\nPerhaps."])).lines("Who left?", [make_hit()])) == ["I am not sure.", "Perhaps."]  # nothing else came

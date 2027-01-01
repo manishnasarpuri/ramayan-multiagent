@@ -1,0 +1,11 @@
+# What the app needs on a host. Without chromadb (it only prepares the index, on the owner's computer), pytest and the voice of the Mac.
+-c constraints.txt
+pydantic==2.14.4
+httpx==0.29.0
+fastapi==0.168.3
+uvicorn==0.58.0
+streamlit==1.69.0
+sentence-transformers==6.3.0
+rank-bm25==0.2.2
+numpy==2.4.6
+pillow==13.0.0

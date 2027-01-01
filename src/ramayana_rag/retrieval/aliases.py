@@ -12,6 +12,7 @@ ALIASES = {  # variant spelling (plain ascii, lowercase) to canonical name
     "hanuman": "hanuman", "hanumat": "hanuman", "maruti": "hanuman",  # variants of Hanuman
     "ravan": "ravana", "dasaratha": "dasaratha", "dasharatha": "dasaratha",  # more spellings
     "vibhishana": "bibishana", "vibhisana": "bibishana", "bibhishana": "bibishana", "vibishana": "bibishana",  # the book spells Vibhishana as Bibishana
+    "chitrakuta": "chittrakuta", "chitrakut": "chittrakuta", "chitrakoot": "chittrakuta",  # the book writes the mountain with two t
     "dashagriva": "ravana", "havana": "ravana", "dasagriva": "ravana",  # the book also names Ravana as Dashagriva and Havana
 }
 

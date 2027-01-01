@@ -82,3 +82,5 @@ class Answer:  # declares this type
     missing: str | None = None  # part of the question the text does not cover
     trace: list[str] = field(default_factory=list)  # step-by-step log of the run
     seen: str = ""  # what a picture shows, when one was sent
+    english: str = ""  # the checked English text, when the answer was translated
+    language: str = "en"  # language of the text

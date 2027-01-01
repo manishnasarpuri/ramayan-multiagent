@@ -1,10 +1,12 @@
-"""BM25 keyword index over chunk text, saved as a pickle file.
+"""BM25 keyword index over chunk text, saved as a pickle file, or as plain text for a host.
 
 Search: finds sections by their words. Filled when the index is built.
 """
+import json  # the same as plain text, which cannot run anything when it is read
 import pickle  # persists the chunks and tokens
 import re  # splits text into word tokens
 import unicodedata  # strips diacritics so Sita and Sita with accents match
+from dataclasses import asdict  # a section as plain fields
 from pathlib import Path  # type of the file location
 
 from rank_bm25 import BM25Okapi  # the ranking function
@@ -28,8 +30,12 @@ class BM25KeywordIndex:  # implements the KeywordIndex protocol
         self._tokens: list[list[str]] = []  # token list of each chunk, same order
         self._bm25: BM25Okapi | None = None  # ranking model, built when data exists
         if self._path.exists():  # an earlier run may have saved an index
-            with self._path.open("rb") as handle:  # open the pickle for reading
-                self._chunks, self._tokens = pickle.load(handle)  # restore the data
+            if self._path.suffix == ".json":  # on a host
+                saved = json.loads(self._path.read_text(encoding="utf-8"))  # text only
+                self._chunks, self._tokens = [Chunk(**chunk) for chunk in saved["chunks"]], saved["tokens"]  # restore the data
+            else:  # made on this computer
+                with self._path.open("rb") as handle:  # open the pickle for reading
+                    self._chunks, self._tokens = pickle.load(handle)  # restore the data
             self._rebuild()  # recreate the ranking model from the tokens
 
     def add(self, chunks: list[Chunk]) -> None:  # write side of the protocol
@@ -40,6 +46,10 @@ class BM25KeywordIndex:  # implements the KeywordIndex protocol
         self._path.parent.mkdir(parents=True, exist_ok=True)  # make sure the folder exists
         with self._path.open("wb") as handle:  # open the pickle for writing
             pickle.dump((self._chunks, self._tokens), handle)  # save data, not the model
+
+    def save_as_text(self, path: Path) -> None:  # for a host
+        """Write the same data as plain text; the file must end with .json."""
+        path.write_text(json.dumps({"chunks": [asdict(chunk) for chunk in self._chunks], "tokens": self._tokens}), encoding="utf-8")  # no program objects
 
     def titles(self) -> dict[str, str]:  # chapter names and titles, read from the indexed sections
         """Return the title of every indexed chapter by its name, such as 'Ayodhya 12'."""

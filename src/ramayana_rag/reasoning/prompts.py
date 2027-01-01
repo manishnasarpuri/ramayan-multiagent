@@ -21,14 +21,14 @@ SHARED_SYSTEM = (  # the same for both writing steps, so the server can reuse wh
     "You answer questions about the Valmiki Ramayana from the passages given. Follow the task at the end of the message."  # the task itself comes last
 )
 
-MOST_POINTS = 8  # asked for in the prompt and enforced by the answerer
+MOST_POINTS = 4  # more were too much to read; asked for in the prompt and enforced by the answerer
 
 POINTS_TASK = (  # first step: what a complete answer needs
     "Read the passages and answer the question as a list of points. Start with the first point at once, without any sentence before it. "  # no introduction
     "Go through each person, event and reason the question asks about. For each, note what they do or say, what caused it, "  # coverage
     "what they argue and how it ends, whenever the passages say so. "  # causes, arguments and outcomes are what short answers leave out
     "Use only the passages, leave out what does not bear on the question, and put the most important first. "  # grounding and order
-    f"Write at most {MOST_POINTS} short points, each ending with the number of its passage in square brackets, such as [3]. "  # a number is quicker to write than a full reference
+    f"Write at most {MOST_POINTS} short points, each ending with the number of its passage in square brackets, such as [3]. Join what belongs together, so that no cause and no outcome is lost. "  # a number is quicker to write than a full reference
     "Keep numbers with their units, names and who does what exactly as in the passage. "  # shortening must not change the meaning
     f"If the passages do not contain the answer, reply with exactly: {REFUSAL_SENTENCE}"  # refusal wording
 )
@@ -45,9 +45,9 @@ THOUGHTFUL_TASK = (  # one call as well: first the facts, then a story made of t
     "Not like this: \"Her grief demonstrates the painful consequences of separation.\" Like this: \"She cooks for two, and only when she sets down the second plate does she remember that he is gone.\" "  # an example says more than rules; it is not from the book
     "Never write \"This teaches us\", \"This shows\" or \"The book suggests\". "  # what made answers sound like a lesson
     "Write these four parts, each on one line that starts with its heading and a colon and goes on with the text on the same line, without bold letters or bullets:\n"  # shape
-    "The story: four or five sentences about what happens to the people and what it does to them: what hurts or gladdens them, and what they do because of it. You may let one of them speak in a short quotation of at most 12 words, copied word for word and put between double quotation marks. End every sentence with the number of its passage.\n"  # heart
+    "The story: three sentences about what happens to the people and what it does to them: what hurts or gladdens them, and what they do because of it. You may let one of them speak in a short quotation of at most 12 words, copied word for word and put between double quotation marks. End every sentence with the number of its passage.\n"  # heart
     "The deeper reason: one or two sentences on what lies behind it, such as an old promise, a curse, a fear, or a choice between two things somebody holds dear. End every sentence with the number of its passage. Leave this part out when the points tell of nothing like that.\n"  # thought inside the story, never invented
-    "What stays with us: two or three sentences on one ordinary moment from life today, with a mother, a friend, a brother or someone at work, in which somebody feels the same; tell it as a small scene with your own idea, about other people and never about yourself. Then one honest thought, which may be uneasy or without a solution. No advice.\n"  # felt, not taught
+    "What stays with us: two sentences on one ordinary moment from life today, with a mother, a friend, a brother or someone at work, in which somebody feels the same; tell it as a small scene with your own idea, about other people and never about yourself. Then one honest thought, which may be uneasy or without a solution. No advice.\n"  # felt, not taught
     "A question for you: one simple, personal question that a friend might ask after this story.\n"  # something to think about
     "Never invent a feeling, a motive or an event, and never give religious advice."  # grounding
 )
@@ -130,3 +130,29 @@ def _history(turns: list[tuple[str, str]]) -> str:  # earlier questions as text
 def rewrite_messages(question: str, turns: list[tuple[str, str]]) -> list[dict]:  # chat messages for the rewriter
     """Build the prompt that completes a follow-up question."""
     return [{"role": "system", "content": REWRITE_SYSTEM}, {"role": "user", "content": f"{_history(turns[-3:])}\n\nNew question: {question}"}]  # history, then the question
+
+
+QUESTION_SYSTEM = (  # instructions for putting a question into English
+    "Translate the question about the Valmiki Ramayana into English. "  # the task
+    "Write names as they are usual in English, such as Rama, Sita, Lakshmana, Ravana, Hanuman, Dasaratha, Kaikeyi, Vibhishana. "  # the search looks for them
+    "In Indian languages a polite plural, such as Hindi \"unhen\" or \"ve\", usually means one respected person: write he, him, she or her, and they or them only when the question clearly means several. "  # otherwise a follow-up asks about the wrong people
+    "Do not answer it and add nothing. Return only the English question."  # limits
+)
+
+
+def question_messages(question: str) -> list[dict]:  # chat messages before the search
+    """Build the prompt that puts a question into English."""
+    return [{"role": "system", "content": QUESTION_SYSTEM}, {"role": "user", "content": question}]  # system then user
+
+
+def translation_messages(lines: dict[int, str], language, names: str = "", hints: dict[int, list[str]] | None = None) -> list[dict]:  # chat messages after all checks
+    """Build the prompt that translates numbered lines, with the spelling of the names and, for a second try, what was wrong."""
+    task = (f"You translate lines about the Valmiki Ramayana from English into {language.name}. Each line starts with its number and a bar, such as 3|. "  # the task and the input
+            "Translate every line on its own, keep its number and bar, and join or leave out none. "  # one line for one line
+            f"Use simple, warm, everyday {language.name} as people speak it, not word for word. Keep who does what to whom exactly. "  # style and meaning
+            "Where the English line gives a name, give the same name, not only he or she. Keep numbers as digits. "  # what is checked afterwards
+            + ("Keep the names of people and places as they are. " if language.letters == "Latin" else f"Write everything in {language.letters} letters; no English word and no Latin letter may be left. ")  # one script
+            + (f"Write these names so, with the endings your sentence needs: {names}. " if names else "")  # the usual spelling
+            + "Add nothing and explain nothing. Return only the translated lines.")  # limits
+    told = "".join(f"\nIn an earlier translation of line {number}, {'; '.join(found)}. Do not repeat this." for number, found in (hints or {}).items())  # the reasons for a second try
+    return [{"role": "system", "content": task + told}, {"role": "user", "content": "\n".join(f"{number}|{line}" for number, line in lines.items())}]  # system then user

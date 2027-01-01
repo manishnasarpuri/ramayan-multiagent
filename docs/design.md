@@ -53,7 +53,7 @@ Exact words are found with word lists (BM25) in `index_sections/keywords.pkl`; t
 
 This is a decision, not an accident: one call of the language model for a new question keeps the cost low, and the same question always takes the same way, which can be tested. A language model that decides needs at least one more call for every decision.
 
-**Neural models in use:** Gemma 4 12B, or a model of OpenAI after switching (writing, pictures), Qwen3-Embedding (meaning), bge-reranker (order), Qwen3-TTS (reading with feeling), and the speech recognition and voice of the Mac.
+**Neural models in use:** Gemma 4 12B, or a model of OpenAI or Cloudflare after switching (writing, pictures), Qwen3-Embedding (meaning), bge-reranker (order), Qwen3-TTS (reading with feeling), and the speech recognition and voice of the Mac.
 
 ## The orchestrator and its agents
 
@@ -69,13 +69,14 @@ This is a decision, not an accident: one call of the language model for a new qu
 | **Wisdom agent** | marks up to 5 paragraphs in which the book itself teaches something in general words, such as "truth is verily the kingdom", so that the thoughts rest on the book | no | `agents/wisdom.py` |
 | **Writer** | writes the facts and then a story made of them, or the facts alone; is told every side of the question | 1 call | `agents/writer.py` |
 | **Checker** | removes invented sources and quotations, feelings for which the cited paragraph gives no sign, every line without a source, and sentences of the story that rest on no fact | no | `agents/checker.py` |
+| **Translator** | works around all others: puts a question into English, and the finished answer into the language of the reader | none for English, otherwise 1 to 3 | `agents/translator.py`, `languages/` |
 | **Critic** | finds out from the book who speaks, and corrects a quotation given to the wrong person; takes out a sentence that turns speaker and listener around | no | `agents/critic.py`, `retrieval/speakers.py` |
 
 The agents do not talk to each other. Each leaves its result on a shared board (`agents/board.py`).
 
-**Calls of the language model:** 1 for a new question, 2 with a picture, 2 for a follow-up such as "Why did he do that?", 0 for a repeated question. When the writer repeats itself, it writes a second time. When it breaks off, the reader gets an error and not half an answer; when it reaches its greatest length, the finished lines stay and a note says that the end is missing.
+**Calls of the language model:** 1 for a new question, 2 with a picture, 2 for a follow-up such as "Why did he do that?", 0 for a repeated question. Another language needs one short call for the question and one for the answer, and one more when lines have to be repeated. When the writer repeats itself, it writes a second time. When it breaks off, the reader gets an error and not half an answer; when it reaches its greatest length, the finished lines stay and a note says that the end is missing.
 
-## The switch between the local model and OpenAI
+## The switch between the local model, OpenAI and Cloudflare
 
 The reader chooses at the top of the sidebar who writes. Every model call goes through one small part that passes it on to the chosen model, so the agents do not know the difference.
 
@@ -85,16 +86,19 @@ The reader chooses at the top of the sidebar who writes. Every model call goes t
 |---|---|---|
 | **Switch** | remembers the choice, and moves only after a good connection test | `llm/model_choice.py` |
 | **OpenAI client** | sends the request, reads the reply piece by piece, explains every refusal in plain words | `llm/openai_client.py` |
+| **Cloudflare client** | the same way of sending, with another address, token and explanations; thinking is switched off to save the free amount | `llm/cloudflare_client.py` |
 | **Local client** | the same for Gemma in Ollama | `llm/ollama_client.py` |
 
 - **The test asks for one word** instead of only looking whether the server is there, because an empty account is noticed only by a real request. For the local model it is enough that Ollama runs and has the model.
-- **Stop** hangs up at once, on both models and also while the model is still reading (`llm/stopping.py`). The engine sends a sign of life every half second, so that the page can notice the click. With Gemma reading a long text, the next question was answered 2.9 seconds after the click; before, it took 23.9.
+- **Stop** hangs up at once, on all models and also while the model is still reading (`llm/stopping.py`). The engine sends a sign of life every half second, so that the page can notice the click. With Gemma reading a long text, the next question was answered 2.9 seconds after the click; before, it took 23.9.
 - **No change in the middle of an answer:** the switch refuses while a question is being answered.
 - **The engine decides, the page only shows it.** After a failed test the switch goes back by itself.
 - **Every start begins with the local model,** so that nothing leaves the computer by accident.
-- **No silent change to the other model:** when OpenAI fails during an answer, the page says why and the reader decides.
+- **No silent change to the other model:** when OpenAI or Cloudflare fails during an answer, the page says why and the reader decides.
 - **The key** is read from `.env` for every request, sent only to `api.openai.com`, and never written to a report. OpenAI's own error texts are not shown, because they may repeat a part of it.
-- **The memory of answers** keeps the two models apart.
+- **Cloudflare's token** goes only to `api.cloudflare.com`. The account ID is a part of the address, so anything that does not look like one is refused before something is sent.
+- **Cloudflare has not been tried** with a real account: quality, speed and the real number of free questions are open.
+- **The memory of answers** keeps the models apart.
 - **First trial, 2026-12-25, `gpt-6-luna`, 11 fixed paragraphs, no search:** connection test 2.3 s; a thoughtful answer 6.4 s, first line after 3.4 s; a follow-up 5.0 s. Gemma needed 19.0 s for the facts alone. Three whole questions with search, asked on the page: 12.3, 12.0 and 10.6 seconds, against about a minute with Gemma; a picture question 17.5 seconds, against 80. **Not measured yet:** quality on the test questions, and the real cost. The chapter notes are always written by the local model.
 
 ## What happens at the same time
@@ -129,7 +133,7 @@ The settings were chosen on these questions, so new questions may give a lower n
 
 The usual way in this app; a switch in the sidebar gives the facts alone. The language model writes both in one call:
 
-1. **The facts:** up to 8 numbered points, each with its source, asked for with exactly the same words as a plain list.
+1. **The facts:** up to 4 numbered points (8 until 2027-01-01, which was too much to read), each with its source, asked for with exactly the same words as a plain list.
 2. **The story, made of these facts:** "The story", "The deeper reason", "What stays with us" (a small scene from life today, marked on the page as an interpretation) and "A question for you".
 
 **The checker enforces the order:** a sentence of the story is taken out when it rests only on paragraphs that no fact uses, because it may tell of another event. When the passages do not hold the answer, Gemma is stopped after saying so, and nothing else is shown.
@@ -160,6 +164,7 @@ The checker also takes no source from another chapter for one or two quoted word
 
 **After a review of the whole code, the same day,** all faults it found were repaired, nearly every one with a test of its own. In the answers and the setup: claims without a source were shown in plain lists; true sentences of the story were lost when a source was corrected; short sourced answers were taken for refusals; broken-off and shortened replies looked complete; request words were taken for names; names in small letters were not recognised; and a failed build, a bad download or a damaged file could stop the app. On the page and around it: Stop did not free the model; a large photo, a long question or a taken port gave a wrong or technical message; divider lines started a second try; empty chapter notes counted as done; a missing speech language was blamed on the recording; the engine answered under foreign names. Measured without a language model:
 
+- **Places, 2027-01-01:** "... at Chitrakuta" drew the search to chapters about the mountain and away from the argument. A question that names a place where something happens is now searched with and without it. Of the 116 test questions with an answer, 5 name such a place: the share of needed paragraphs that are read rose from 83% to 90%, and none fell. With eight more questions made for this, three needed chapters were gained and one was lost. It takes up to 2 seconds longer. Questions without a place are searched as before.
 - **Small letters:** of the 25 two-sided questions among the 138 test questions, 23 are now divided correctly when typed in small letters; before, none was.
 - **796 saved answers through the old and the new checker:** 284 lines without a source are gone, mostly introductions such as "To answer this question"; no line with a source is gone from a plain list. In 20 thoughtful answers whose facts had bullets instead of numbers, the story now keeps to the facts, as it already did for numbered ones.
 
@@ -178,6 +183,28 @@ The checker also takes no source from another chapter for one or two quoted word
 - **Read answers aloud:** a switch that reads every new answer, so that a question can be asked and answered by voice.
 - **Not used:** Gemma for sound. It lists the ability, but Ollama 0.40 did not pass a recording on in three ways that were tried.
 
+## Other languages
+
+**English inside, thirteen languages outside.** The book, the search for exact words, and the rules of the checker and the critic are English. If the model wrote its answer in Hindi at once, no quotation and no speaker could be checked any more. So the question is put into English, everything works as before, and only the finished, checked answer is translated.
+
+- **Which language:** the letters of the question decide, without a language model (`languages/known.py`). Languages with shared or Latin letters are chosen in the sidebar.
+- **What the model does not see:** numbers of points, headings and sources are taken off first and put back afterwards. Headings have fixed translations.
+- **A translation can make a right answer wrong.** In the first trial with Gemma, Tamil once had Ravana instead of Rama and four years instead of fourteen; other lines held Chinese signs, English words or names in Latin letters. So `languages/faults.py` checks every line without a language model: letters of another script, main names that are missing or were not there before, and numbers from ten on. The model gets the usual spelling of the names, and numbers as digits.
+- **A line with a fault** is asked for once more, with the reason and a little chance. If it is wrong again, it stays in English and the page says so. When the model fails, the English answer remains.
+- **Tried, 2026-12-31, with Gemma:** 13 questions in eight languages, one of them Hindi in Latin letters, came into English correctly; so did three in Marathi, Bengali and French with an earlier wording of the instruction. Five lines of one saved answer were translated into each of the 12 languages: 59 of 60 passed the check, one Tamil line stayed in English. Two whole questions in Hindi: 116 seconds for a thoughtful answer, 38 of them for the translation, and 69 for a short list, 12 of them for the translation.
+- **Limits:** the check knows 34 names and cannot judge meaning or style. "Before the sandals" became "at his feet" in Hindi, Bengali and Malayalam, and nothing noticed it. Tamil had the most slips. No native speaker has read the translations, and OpenAI has not been tried for them.
+
+## On the internet, and with many users
+
+An internet mode (`RAG_HOSTED=1`) for hosts, built on 2027-01-01 and not used on a real host yet. **[Security](security.md)** compares it with both OWASP lists and holds all limits and tests. The main decisions:
+
+- **Personal codes instead of one password,** so that one person can be removed, and limits count for each. A right code always opens, also while somebody is guessing, so nobody can lock others out.
+- **One question at a time, in a line** (`resilience/line.py`), because there is one graphics chip. Eight at most: a refusal at once is better than waiting for a quarter of an hour.
+- **Circuit breakers** (`resilience/breaker.py`) around both models and, on the page, around the engine.
+- **A layer in front of the page** (`streamlit_app/shield.py`) for limits by address and security headers. Streamlit has no setting for them.
+- **A host gets plain files only** (`pack`): no vector database, because ChromaDB and orjson had critical weaknesses without a repair on 2027-01-01, and no pickle file, because reading one can run a program. All 3,227 sections are the same.
+- **The model's text is cleaned** (`reasoning/plain_words.py`). In a test a question made it write a script and a picture link behind every line, and the checker let them pass, because the sources were right.
+
 ## Known weaknesses
 
 - **Comparison and theme questions** stay the weakest in the search.
@@ -190,4 +217,5 @@ The checker also takes no source from another chapter for one or two quoted word
 - [ ] Mark the answers strictly on all test questions, by somebody else or blind.
 - [ ] A warmer story that still keeps to the facts.
 - [ ] Try real paintings.
+- [ ] Let native speakers read the translations.
 - [ ] Permission to use the translation, before anybody else gets the app.

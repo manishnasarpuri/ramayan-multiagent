@@ -20,7 +20,8 @@ class StopSignal:  # one for each question
 
     def __init__(self) -> None:  # nobody has left yet
         """Begin without a connection."""
-        self.stopped = False  # read between the steps of the work
+        self.stopped = False  # no new call of the model may begin
+        self.expired = False  # stopped because the question took too long, while the reader is still there
         self._connection: socket.socket | None = None  # of the call that is running
         self._lock = threading.Lock()  # the reader and the work are on different threads
 
@@ -29,6 +30,17 @@ class StopSignal:  # one for each question
         with self._lock:  # no connection may slip through
             self.stopped = True  # from now on
             self._cut()  # wakes the thread that waits for the model
+
+    def expire(self) -> None:  # called by a clock
+        """Stop the work because it took too long; the reader is told."""
+        if not self.stopped:  # otherwise the reader has left before
+            self.expired = True  # the reason
+            self.stop()  # the same way
+
+    @property  # read like a value
+    def left(self) -> bool:  # asked while a reply is sent
+        """Return True when nobody is reading any more."""
+        return self.stopped and not self.expired  # the reader stopped it
 
     def keep(self, connection: socket.socket | None) -> None:  # called by a running call
         """Remember the open connection, or forget it at the end of the call."""
@@ -54,6 +66,11 @@ def listening_to(signal: StopSignal) -> Iterator[None]:  # around the work on on
         yield  # the whole question
     finally:  # in every case
         _here.signal = None  # the thread may get other work
+
+
+def present() -> StopSignal | None:  # for the engine
+    """Return the signal of the question this thread works on."""
+    return getattr(_here, "signal", None)  # none in tests
 
 
 @contextmanager  # used with "with"

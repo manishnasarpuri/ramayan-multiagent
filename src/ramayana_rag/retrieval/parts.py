@@ -12,6 +12,8 @@ _CLAUSE = re.compile(r",? and (?=(?:what|how|why|where|when|who|which|does|did|i
 _EARLIER = re.compile(r"\b(?:when|although|though|after|while) (?P<who>he|she|they|[A-Z][a-z]+) (?P<what>(?:had|was|were) .+?)\??$")  # what was so before, often told in another chapter
 _PRONOUN = re.compile(r"\b(?:he|she|they|his|her|their|them|him)\b", re.IGNORECASE)  # needs the name from the first half
 _FILLER = re.compile(r"\s+\beach\b|\bin tone\b", re.IGNORECASE)  # makes sense for two only
+_PLACES = "Ayodhya|Lanka|Chitrakuta|Chittrakuta|Mithila|Panchavati|Kishkindha|Janasthana|Dandaka|Nandigrama|Rishyamuka|Prasravana|Videha|Koshala|Pampa"  # where the story happens
+_WHERE = re.compile(rf"(?:^|,?\s+)(?:at|in|on|near) (?:the )?(?:Mount |mountain |city of |forest of |island of |Lake )?(?:{_PLACES})\b(?:'s\b)?(?: mountain| forest| lake)?,?(?=\s|\?|\.|$)", re.IGNORECASE)  # only a place where something happens, not one that is a goal
 _QUESTION_WORDS = {"How", "What", "Why", "Where", "When", "Who", "Which", "Whose", "The", "Does", "Did", "Is", "Was", "In", "After", "Before", "Ramayana", "King", "Queen", "Prince", "Princess", "Lord", "Shri", "Sage",  # words of questions, and titles
                    "Describe", "Explain", "Tell", "List", "Give", "Name", "Compare", "Summarise", "Summarize", "Discuss", "Narrate", "Show", "Say", "Write", "Find", "Mention", "Identify", "Please", "Let",  # requests
                    "Can", "Could", "Do", "Are", "Were", "Will", "Would", "Should", "Has", "Have", "Had", "May", "Might", "Must", "And", "But", "So", "Then", "If", "Also", "There",  # questions that are answered with yes or no, and joining words
@@ -45,3 +47,13 @@ def divide(question: str) -> list[str]:  # pure function
     if earlier and names(text[:earlier.start()]):  # somebody it can belong to
         return [f"{earlier['who'] if names(earlier['who']) else names(text[:earlier.start()])[0]} {earlier['what']}"]  # searched beside the whole question
     return []  # one search is enough
+
+
+def without_place(question: str) -> str:  # pure function
+    """Return the question without the place where something happens, or nothing when there is no such place or nobody else to look for.
+
+    A place draws the search to chapters about the place itself and the journey there, away from the chapters that tell what was said.
+    """
+    text = " ".join(question.split())  # one line
+    short = _WHERE.sub("", text).strip()  # the rest as it is
+    return short[:1].upper() + short[1:] if short != text and names(short) else ""  # a question again

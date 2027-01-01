@@ -37,7 +37,7 @@ async def on_one_thread(items: Iterable, sign: object = None, every: float = 0.5
             with listening_to(signal):  # a call of the model can be stopped
                 for item in items:  # pull the work forward
                     hand_over(item)  # to the reader
-                    if signal.stopped:  # nobody is reading any more
+                    if signal.left:  # nobody is reading any more
                         break  # do not go on for nothing
         except Stopped:  # the reader left while the model was asked
             pass  # as wanted, so no error in the terminal

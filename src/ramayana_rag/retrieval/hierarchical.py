@@ -11,6 +11,7 @@ import numpy as np  # compares thousands of vectors at once
 from ramayana_rag.domain.models import Hit  # a piece of the book with its place
 from ramayana_rag.domain.protocols import Embedder, KeywordIndex, ParentStore, Reranker  # what this class depends on
 from ramayana_rag.indexing.note_store import NoteStore  # facts about every chapter
+from ramayana_rag.indexing.misprints import corrected  # a name the scan got wrong
 from ramayana_rag.indexing.vector_table import load_vectors  # vectors that are computed once
 from ramayana_rag.retrieval.aliases import canonical_name, strip_diacritics, variants_of  # spellings of names
 
@@ -135,7 +136,7 @@ class HierarchicalSearch:  # one job: from a question to the paragraphs that sho
                 taken.append(number)  # take it
                 used += len(parts[number - 1].split())  # count it
         score = max((hit.score for hit in own), default=0.0)  # confidence of the search
-        return [Hit(f"{place}:{n}", kanda, int(sarga), n, n, parts[n - 1], score, self._titles.get(place, "")) for n in sorted(taken)]  # citable one by one
+        return [Hit(f"{place}:{n}", kanda, int(sarga), n, n, parts[n - 1], score, corrected(self._titles.get(place, ""))) for n in sorted(taken)]  # citable one by one
 
     def collect_notes(self, looks: list[Look]) -> tuple[list[Hit], list[Hit]]:  # for a quick answer
         """Return the facts of the best chapters, and the paragraphs these facts stand for."""
@@ -146,8 +147,8 @@ class HierarchicalSearch:  # one job: from a question to the paragraphs that sho
             for number, note in enumerate(self._notes.get(place), 1):  # each fact
                 cites = tuple(n for n in note.paragraphs if n <= len(text))  # paragraphs that exist
                 if cites:  # a fact without a source is not used
-                    notes.append(Hit(f"{place}:note {number}", kanda, int(sarga), cites[0], cites[0], note.text, 0.0, self._titles.get(place, ""), cites))  # shown to the model
-                    book.update((f"{place}:{n}", Hit(f"{place}:{n}", kanda, int(sarga), n, n, text[n - 1], 0.0, self._titles.get(place, ""))) for n in cites)  # used for checking
+                    notes.append(Hit(f"{place}:note {number}", kanda, int(sarga), cites[0], cites[0], corrected(note.text), 0.0, corrected(self._titles.get(place, "")), cites))  # shown to the model
+                    book.update((f"{place}:{n}", Hit(f"{place}:{n}", kanda, int(sarga), n, n, text[n - 1], 0.0, corrected(self._titles.get(place, "")))) for n in cites)  # used for checking
         return notes, list(book.values())  # each paragraph once
 
     def covers(self, question: str, evidence: list[Hit], kanda: str | None = None) -> bool:  # is a new search needed
@@ -159,7 +160,7 @@ class HierarchicalSearch:  # one job: from a question to the paragraphs that sho
 
     def name(self, place: str) -> str:  # for people
         """Return a chapter with its title."""
-        title = " ".join(self._titles.get(place, "").split())  # on one line
+        title = " ".join(corrected(self._titles.get(place, "")).split())  # on one line
         return f"{place} ({title})" if title else place  # some have none
 
     def size(self, place: str) -> int:  # for the report

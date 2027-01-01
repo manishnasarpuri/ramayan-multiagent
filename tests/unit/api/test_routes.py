@@ -22,7 +22,7 @@ class FakeAgent:  # same stream shape as ConversationAgent
         self.max_active = 0  # highest overlap seen
         self.guard = threading.Lock()  # protects the counters
 
-    def stream(self, question, kanda=None, conversation=None, quick=False, picture=None, thoughtful=False):  # mirrors ConversationAgent.stream
+    def stream(self, question, kanda=None, conversation=None, quick=False, picture=None, thoughtful=False, language=None):  # mirrors TranslatorAgent.stream
         """Yield a status event and then the final answer."""
         with self.guard:  # update the counters safely
             self.active += 1  # one more call inside
@@ -47,7 +47,7 @@ def make_client(agent=None, status=None, lookup=None):  # builds an app with fak
 def test_status_shape():  # the status route returns both flags
     """The status body has index_ready and ollama_ok."""
     body = make_client().get("/api/status").json()  # call the route
-    assert body == {"index_ready": True, "ollama_ok": True, "busy": False, "chapters_noted": 0, "chapters": 0, "quick_ready": False, "model": "local", "model_name": ""}  # exact shape
+    assert body == {"index_ready": True, "ollama_ok": True, "busy": False, "in_line": 0, "chapters_noted": 0, "chapters": 0, "quick_ready": False, "model": "local", "model_name": "", "hosted": False}  # exact shape
 
 
 def test_status_reports_ollama_down():  # review focus 4
@@ -115,7 +115,7 @@ class BrokenAgent:  # fails after the stream has started
     def __init__(self, error):  # exception to raise
         self.error = error  # kept for the call
 
-    def stream(self, question, kanda=None, conversation=None, quick=False, picture=None, thoughtful=False):  # mirrors ConversationAgent.stream
+    def stream(self, question, kanda=None, conversation=None, quick=False, picture=None, thoughtful=False, language=None):  # mirrors TranslatorAgent.stream
         """Start normally and then fail."""
         yield "status", "working"  # the reply has begun
         raise self.error  # as a model failure would
@@ -143,7 +143,7 @@ def test_status_says_when_a_question_is_being_answered():  # the note writer giv
     class Nosy(FakeAgent):  # looks at the status while it works
         """Asks for the status in the middle of an answer."""
 
-        def stream(self, question, kanda=None, conversation=None, quick=False, picture=None, thoughtful=False):  # same shape as the others
+        def stream(self, question, kanda=None, conversation=None, quick=False, picture=None, thoughtful=False, language=None):  # same shape as the others
             """Record the status, then answer."""
             seen.append(api.get("/api/status").json()["busy"])  # during the answer
             yield from super().stream(question)  # the usual events
@@ -176,7 +176,8 @@ def test_the_switch_of_the_model():  # the page moves it
     api = TestClient(create_app(FakeAgent(), lambda: {}, lambda place: None, choose=choose), base_url=HERE)  # with a switch
     assert api.post("/api/model", json={"model": "openai"}).json() == {"done": False, "message": "words"}  # with the reason
     assert api.post("/api/model", json={"model": "local"}).json()["done"] and tried == ["openai", "local"]  # switched
-    assert api.post("/api/model", json={"model": "other"}).status_code == 422 and len(tried) == 2  # unknown models are not tried
+    assert api.post("/api/model", json={"model": "cloudflare"}).status_code == 200 and tried[-1] == "cloudflare"  # the third one
+    assert api.post("/api/model", json={"model": "other"}).status_code == 422 and len(tried) == 3  # unknown models are not tried
     assert make_client().post("/api/model", json={"model": "openai"}).json()["done"] is False  # an engine without a switch
 
 
@@ -195,3 +196,53 @@ def test_a_question_has_a_greatest_length():  # the model could not read it
     refused = make_client().post("/api/ask", json={"question": "why " * 501})  # just too long
     assert refused.status_code == 422 and "too long" in refused.json()["detail"][0]["msg"]  # with the reason
     assert make_client().post("/api/ask", json={"question": "why " * 500}).status_code == 200  # still accepted
+
+
+def test_the_language_reaches_the_team_and_must_be_known():  # chosen on the page
+    seen = []  # filled by the fake
+    class Listening(FakeAgent):  # remembers the language
+        """Records the language it was asked for."""
+
+        def stream(self, question, kanda=None, conversation=None, quick=False, picture=None, thoughtful=False, language=None):  # same shape as the others
+            """Remember the language and answer as usual."""
+            seen.append(language)  # as it arrived
+            yield from super().stream(question)  # the usual events
+    api = make_client(Listening())  # with this team
+    assert api.post("/api/ask", json={"question": "राम कौन हैं?", "language": "hi"}).status_code == 200 and seen == ["hi"]  # passed on
+    assert api.post("/api/ask", json={"question": "Who?", "language": "xx"}).status_code == 422 and seen == ["hi"]  # refused
+
+
+def test_a_full_line_is_said_at_once_and_waiting_readers_know_their_place():  # many people at the same time
+    from ramayana_rag.api.routes import FULL  # what is said
+    from ramayana_rag.resilience.line import WaitingLine  # one question after the other
+    agent = FakeAgent(pause=0.4)  # each takes a moment
+    api = TestClient(create_app(agent, lambda: {"index_ready": True, "ollama_ok": True}, lambda place: None, line=WaitingLine(3)), base_url=HERE)  # three at most
+    def ask(number):  # one reader
+        time.sleep(number * 0.05)  # one after the other
+        return api.post("/api/ask", json={"question": f"Question {number}?"}).text  # the whole reply
+    with ThreadPoolExecutor(5) as pool:  # five readers
+        replies = list(pool.map(ask, range(5)))  # at the same time
+    assert [("event: final" in reply, FULL in reply) for reply in replies] == [(True, False)] * 3 + [(False, True)] * 2 and agent.max_active == 1  # three answers, two refusals
+    assert "Waiting for 1 other question" in replies[1] and "Waiting for 2 other questions" in replies[2] and "Waiting for 1 other question" in replies[2]  # moving up
+    assert "event: final" in ask(0) and api.get("/api/status").json()["in_line"] == 0  # free again
+
+
+def test_a_question_that_takes_too_long_is_stopped_and_the_reader_is_told():  # it must not block all others
+    from ramayana_rag.api.routes import TOO_LONG  # what is said
+    from ramayana_rag.llm.stopping import stoppable  # around every call of a model
+    class Slow(FakeAgent):  # never ends
+        """Asks the model again and again."""
+
+        def stream(self, *asked):  # same shape as the others
+            """Work until somebody stops it."""
+            while True:  # for ever
+                with stoppable():  # a call of the model
+                    time.sleep(0.02)  # a moment
+                yield "partial", "1. Something"  # and goes on
+    api = TestClient(create_app(Slow(), lambda: {}, lambda place: None, longest_answer=0.2), base_url=HERE)  # a short time
+    began = time.time()  # now
+    assert TOO_LONG in api.post("/api/ask", json={"question": "Why?"}).text and time.time() - began < 3  # stopped, with the reason
+
+
+def test_the_engine_does_not_describe_itself():  # nobody needs its plan
+    assert {make_client().get(path).status_code for path in ("/docs", "/redoc", "/openapi.json")} == {404}  # not there

@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor  # several searches at once
 from ramayana_rag import question_log  # explains what happens
 from ramayana_rag.agents.board import Board  # shared results
 from ramayana_rag.retrieval.hierarchical import HierarchicalSearch, Look, in_turn  # the three levels of the book
-from ramayana_rag.retrieval.parts import divide  # one search for each side of a question
+from ramayana_rag.retrieval.parts import divide, without_place  # one search for each side of a question, and one without the place
 
 SHOWN = 5  # best chapters named in the report
 
@@ -21,7 +21,9 @@ class ResearchAgent:  # one job: finding
 
     def run(self, board: Board) -> None:  # called once for each question
         """Search for the question and each side of it, and collect what will be read."""
-        board.sides = board.parts = divide(board.question)  # by rules; the writer is told about them too
+        short = without_place(board.question)  # nothing in most questions
+        board.sides = divide(board.question)  # by rules; the writer is told about them too
+        board.parts = [short, *divide(short)] if short else board.sides  # the question itself is always searched as well, with its place
         question_log.step("Research: plan", f"{1 + len(board.parts)} searches in parallel" if board.parts else "one search, because the question has one subject", *(f"- {part}" for part in board.parts))  # what will be searched
         self._fill(board, self._looks(board))  # first round
 

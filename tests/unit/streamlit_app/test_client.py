@@ -71,3 +71,30 @@ def test_an_answer_may_hold_any_sign():  # also those at which Python would spli
     from ramayana_rag.api.streaming import format_event  # what the engine sends
     text = "one\u2028two\x85three"  # two rare signs
     assert list(read_events(format_event("final", {"text": text}).splitlines())) == [("final", {"text": text})]  # unchanged
+
+
+def test_a_hanging_engine_does_not_hold_up_the_page(monkeypatch):  # every drawing asks several times
+    asked = []  # real requests
+    def hanging(url, timeout):  # no answer in time
+        asked.append(url)  # one more
+        raise httpx.ReadTimeout("slow")  # after five seconds in reality
+    monkeypatch.setattr(client.httpx, "get", hanging)  # no server
+    for _ in range(4):  # four drawings
+        assert client.problems("http://x") == [client.NOT_REACHABLE] and client.quick_state("http://x")[0] is False and client.fetch_passage("http://x", "Bala 1:1") is None  # said, and nothing breaks
+    assert len(asked) == 3  # then it is left alone
+    monkeypatch.setattr(client.httpx, "get", lambda url, timeout: httpx.Response(200, json={"index_ready": True, "ollama_ok": True}))  # it is back
+    assert client.running("http://x") and client.problems("http://x") == []  # noticed
+
+
+@pytest.mark.parametrize("status, answer", [({"hosted": True}, True), ({"hosted": False}, False), ({}, False)])  # the last one is an engine from before there was an internet mode
+def test_the_engine_says_whether_it_is_for_visitors(monkeypatch, status, answer):  # asked before the page starts
+    monkeypatch.setattr(client, "_status", lambda base: status)  # its report
+    assert client.for_visitors("http://x") is answer  # as it says
+
+
+def test_an_engine_that_does_not_say_its_mode_fits_neither(monkeypatch):  # it has just stopped
+    def broken(base):  # no answer
+        """Fail as httpx does."""
+        raise httpx.ConnectError("refused")  # nobody there
+    monkeypatch.setattr(client, "_status", broken)  # from now on
+    assert client.for_visitors("http://x") is None  # neither yes nor no

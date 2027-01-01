@@ -5,6 +5,7 @@ from dataclasses import dataclass  # result record
 
 from ramayana_rag import question_log  # explains what happens
 from ramayana_rag.domain.protocols import ChatModel  # the interface this class depends on
+from ramayana_rag.reasoning.plain_words import only_words  # a picture can hold text for the model
 
 LARGEST_PICTURE = 12_000_000  # letters of the encoded picture, about 9 MB
 _KINDS = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")  # first bytes of JPEG and PNG
@@ -44,7 +45,7 @@ class PictureAgent:  # one job: seeing
         """Return what the picture shows; empty when the reply is unusable."""
         try:  # the model may return something else
             reply = json.loads(self._chat.chat("generator", [{"role": "user", "content": _TASK, "images": [picture]}], True))  # picture and task together
-            result = Seen(*(" ".join(str(reply.get(key) or "").split()) for key in ("seen", "scene")))  # both on one line
+            result = Seen(*(only_words(" ".join(str(reply.get(key) or "").split())) for key in ("seen", "scene")))  # both on one line
         except (json.JSONDecodeError, AttributeError):  # not the expected JSON
             result = Seen("", "")  # as if nothing could be seen
         question_log.step("Picture", f"The model sees: {result.seen or 'nothing it can describe'}", f"- probably: {result.scene or 'nothing from the Ramayana'}")  # for the report

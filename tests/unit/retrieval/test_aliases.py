@@ -9,6 +9,11 @@ def test_alias_maps_sita_variant():  # review focus 3
     assert canonical_name("SITA") == "sita"  # case does not matter
 
 
+def test_the_mountain_is_found_in_the_spelling_of_the_book():  # it was reported as "not in this book"
+    """Usual spellings of Chitrakuta map to the one in the book."""
+    assert {canonical_name(word) for word in ("Chitrakuta", "Chitrakoot", "Chittrakuta")} == {"chittrakuta"}  # one name
+
+
 def test_unknown_word_is_normalised_only():  # words without an alias pass through
     """A word with no alias keeps its letters, lowercased without diacritics."""
     assert canonical_name("Ayodhyā") == "ayodhya"  # diacritic removed

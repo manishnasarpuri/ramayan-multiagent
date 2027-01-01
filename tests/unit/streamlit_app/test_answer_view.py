@@ -45,3 +45,9 @@ def test_scene_without_a_place_is_only_the_picture():  # no empty label
 
 def test_sources_of_one_chapter_share_a_link():  # they took more room than the answer
     assert answer_view.by_chapter(["Aranya 42:13", "Yuddha 128:6-8", "Aranya 42:11"]) == {"Aranya 42:11, 13": ["Aranya 42:11", "Aranya 42:13"], "Yuddha 128:6-8": ["Yuddha 128:6-8"]}  # in the order of the book
+
+
+def test_links_pictures_and_html_of_the_model_do_not_work():  # a question may try to make it write them
+    import re  # finds signs that still work
+    for text in ("![x](https://evil.example/?q=1)", "[click](https://evil.example)", "<img src=x>"):  # three ways
+        assert not re.search(r"(?<!\\)[\[\]<>]", answer_view.harmless(text)) and re.search(r"(?<!\\)[\[\]<>]", text)  # every sign is switched off, and the search would find one

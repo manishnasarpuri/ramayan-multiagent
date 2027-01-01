@@ -6,7 +6,8 @@ import os  # address of the API
 
 import streamlit as st  # page elements
 
-from ramayana_rag.streamlit_app import client, look  # talks to the API, and how things look
+from ramayana_rag.config.settings import get_settings  # is the app on the internet
+from ramayana_rag.streamlit_app import client, door, look  # talks to the API, who may read, and how things look
 
 API = os.environ.get("RAG_API_URL", "http://127.0.0.1:8001")  # where the engine runs
 state = st.session_state  # kept while the browser tab is open
@@ -20,6 +21,8 @@ def turn_to(number: int) -> None:  # buttons in the chapter window
 @st.dialog("Read the chapter", width="large")  # opens over the page
 def show_chapter() -> None:  # a whole chapter
     """Draw the open chapter from the cited lines on, with buttons to the chapters beside it."""
+    if get_settings().hosted and not door.inside():  # a click in this window does not run the page, so the page cannot notice it
+        st.rerun()  # closes the window and draws the sign-in page
     place, first, last = state.chapter  # which one and what to mark
     number = int(place.rsplit(" ", 1)[1])  # its place in the book
     st.subheader(place)  # book and chapter

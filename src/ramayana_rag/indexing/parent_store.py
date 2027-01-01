@@ -5,6 +5,8 @@ Search: gives the full text of a chapter; also opens a source below an answer. F
 import json  # reads and writes the store file
 from pathlib import Path  # type of the file location
 
+from ramayana_rag.indexing.misprints import corrected  # a name the scan got wrong
+
 
 class JsonParentStore:  # implements the ParentStore protocol
     """Keeps sarga text by sarga id in one JSON file."""
@@ -13,7 +15,7 @@ class JsonParentStore:  # implements the ParentStore protocol
         self._path = Path(path)  # remember where the file lives
         self._data: dict[str, str] = {}  # in-memory copy of the stored texts
         if self._path.exists():  # an earlier run may have saved data
-            self._data = json.loads(self._path.read_text(encoding="utf-8"))  # load it back
+            self._data = {place: corrected(text) for place, text in json.loads(self._path.read_text(encoding="utf-8")).items()}  # load it back
 
     def put(self, sarga_id: str, text: str) -> None:  # write side of the protocol
         """Save the sarga text under its id and persist the file."""

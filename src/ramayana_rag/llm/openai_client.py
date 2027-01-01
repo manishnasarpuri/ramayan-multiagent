@@ -20,22 +20,28 @@ KEY_NAME = "OPENAI_API_KEY"  # in the environment or the private file
 MAX_REPLY_TOKENS = 16000  # reasoning and answer together; the reasoning is paid for but not shown
 ANSWER_TIMEOUT = 240.0  # seconds without any news before giving up
 TEST_TIMEOUT = 30.0  # seconds for the connection test
-_KEY = re.compile(rf"^[ \t]*(?:export[ \t]+)?{KEY_NAME}[ \t]*=[ \t]*(.*?)[ \t\r]*$", re.MULTILINE)  # one line of the file
-NO_KEY = f"There is no OpenAI key yet. Write {KEY_NAME}=your-key in the file .env in the project folder, then try again."  # what to do
 
 
-def read_key(file: Path) -> str:  # called for every request, so a new key works at once
-    """Return the key from the environment or the private file, or nothing."""
-    found = _KEY.search(file.read_text(encoding="utf-8")) if file.exists() else None  # perhaps it is there
-    return os.environ.get(KEY_NAME, "").strip() or (found[1].strip("\"' ") if found else "")  # the environment comes first
+def read_key(file: Path, name: str = KEY_NAME) -> str:  # called for every request, so a new key works at once
+    """Return the key with this name from the environment or the private file, or nothing."""
+    line = rf"^[ \t]*(?:export[ \t]+)?{name}[ \t]*=[ \t]*(.*?)[ \t\r]*$"  # one line of the file
+    found = re.search(line, file.read_text(encoding="utf-8"), re.MULTILINE) if file.exists() else None  # perhaps it is there
+    return os.environ.get(name, "").strip() or (found[1].strip("\"' ") if found else "")  # the environment comes first
 
 
 class OpenAIChatModel:  # implements the ChatModel protocol
     """Sends chat requests to OpenAI."""
 
+    SERVICE, KEY_NAME = "OpenAI", KEY_NAME  # for the sentences to the reader
+    NO_KEY = f"There is no OpenAI key yet. Write {KEY_NAME}=your-key in the file .env in the project folder, then try again."  # what to do
+
     def __init__(self, model: str, key: Callable[[], str], effort: str = "low", transport: httpx.BaseTransport | None = None) -> None:  # name, key reader, reasoning effort, and a pretended server in tests
         """Keep what every request needs; the key itself is not kept."""
         self._model, self._key, self._effort, self._transport = model, key, effort, transport  # nothing is sent yet
+
+    def _address(self) -> str:  # another company has another one
+        """Return where requests are sent."""
+        return ADDRESS  # always the same
 
     @staticmethod  # needs no instance state
     def _message(message: dict) -> dict:  # Ollama and OpenAI write pictures differently
@@ -74,15 +80,16 @@ class OpenAIChatModel:  # implements the ChatModel protocol
         """Send a request and hand over the reply; every failure becomes one kind of error."""
         key = self._key()  # read again each time
         if not key:  # nothing to show
-            raise LLMUnavailableError("no key", NO_KEY)  # nothing is sent
+            raise LLMUnavailableError("no key", self.NO_KEY)  # nothing is sent
+        address = self._address()  # where to
         try:  # the internet may be gone
-            with stoppable() as extra, httpx.Client(transport=self._transport, timeout=timeout) as web, web.stream("POST", ADDRESS, json=payload, headers={"Authorization": f"Bearer {key}"}, extensions=extra) as response:  # closed in any case
+            with stoppable() as extra, httpx.Client(transport=self._transport, timeout=timeout) as web, web.stream("POST", address, json=payload, headers={"Authorization": f"Bearer {key}"}, extensions=extra) as response:  # closed in any case
                 if not response.is_success:  # refused
                     response.read()  # the reason
                     raise self._refused(response.status_code, self._code(response))  # in plain words
                 yield response  # let the caller read
         except (httpx.HTTPError, UnicodeEncodeError) as error:  # no connection, too slow, or a key with impossible letters
-            advice = "OpenAI cannot be reached. Check the internet connection, or use the local model." if isinstance(error, httpx.HTTPError) else f"The OpenAI key holds letters that cannot be right. Check {KEY_NAME} in the file .env."  # what to do
+            advice = f"{self.SERVICE} cannot be reached. Check the internet connection, or use the local model." if isinstance(error, httpx.HTTPError) else f"The {self.SERVICE} key holds letters that cannot be right. Check {self.KEY_NAME} in the file .env."  # what to do
             raise LLMUnavailableError(type(error).__name__, advice) from error  # without the request, which holds the key
 
     @staticmethod  # needs no instance state

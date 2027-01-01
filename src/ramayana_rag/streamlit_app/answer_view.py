@@ -8,7 +8,7 @@ from collections import Counter  # finds the place most sources point to
 
 import streamlit as st  # page elements
 
-from ramayana_rag.reasoning.prompts import INTERPRETATIONS, THOUGHTFUL_PARTS  # headings of an explanation
+from ramayana_rag.languages.known import ENGLISH, heading_in, remark_in, split_heading  # headings of an explanation
 from ramayana_rag.streamlit_app import look, passages, story  # looks, passages of the book and the content of the start page
 
 SOURCE = re.compile(r"\[([A-Z][a-z]+ \d+:\d+(?:-\d+)?)\]")  # one citation
@@ -38,22 +38,17 @@ def by_chapter(sources: list[str]) -> dict[str, list[str]]:  # pure
     return {f"{chapter}:{', '.join(numbers)}": [f"{chapter}:{number}" for number in numbers] for chapter, numbers in ordered.items()}  # short name and full places
 
 
-def headed(words: str) -> tuple[str, str]:  # pure
-    """Return the heading of a part of a thoughtful answer and its text; the heading is empty for a normal point."""
-    heading, colon, rest = words.replace("*", "").partition(":")  # perhaps a heading
-    return (heading.strip(), rest.strip()) if colon and heading.strip() in THOUGHTFUL_PARTS else ("", words)  # only the known ones
-
-
-def draw(number: int, words: str) -> str:  # one point or part
+def draw(number: int, words: str, language: str = ENGLISH) -> str:  # one point or part
     """Return a part under its heading, or a numbered point."""
-    heading, rest = headed(words)  # which of the two
-    return look.label(heading + (" (an interpretation, not a fact from the book)" if heading in INTERPRETATIONS else "")) + f"<p>{html.escape(rest)}</p>" if heading else look.point(number, words)  # an opinion is marked
+    heading, rest = split_heading(words)  # which of the two
+    remark = remark_in(heading, language)  # only for an opinion
+    return look.label(heading_in(heading, language) + (f" ({remark})" if remark else "")) + f"<p>{html.escape(rest)}</p>" if heading else look.point(number, words)  # an opinion is marked
 
 
-def draft(text: str) -> str:  # while the answer is being written
+def draft(text: str, language: str = ENGLISH) -> str:  # while the answer is being written
     """Return the finished lines, looking as they will in the end."""
     points = take_apart(text)  # what is there so far
-    return "".join(draw(number, words) for number, (words, _) in enumerate(points, 1)) + look.label("Still writing...")  # sources follow at the end
+    return "".join(draw(number, words, language) for number, (words, _) in enumerate(points, 1)) + look.label("Still writing...")  # sources follow at the end
 
 
 def place_of(citations: list[str]) -> int | None:  # pure
@@ -79,6 +74,11 @@ def next_questions(place: int | None, people: list[story.Topic], asked: set[str]
     return [question for question in offered if plain(question) not in asked][:MOST_NEXT]  # each once
 
 
+def harmless(words: str) -> str:  # pure
+    """Return a text of the model in which no link, picture or HTML can work."""
+    return re.sub(r"([\[\]<>])", r"\\\1", words)  # shown as they are
+
+
 def plain(question: str) -> str:  # for comparing questions
     """Return a question without capitals and punctuation."""
     return " ".join(re.findall(r"\w+", question.lower()))  # only what is said
@@ -89,17 +89,17 @@ def ask(question: str) -> None:  # buttons below an answer
     state.wanted = question  # picked up by the page
 
 
-def show_points(points: list[tuple[str, list[str]]], key: str) -> None:  # the body of an answer
+def show_points(points: list[tuple[str, list[str]]], key: str, language: str = ENGLISH) -> None:  # the body of an answer
     """Draw every point with its sources below it; a click opens the book's own words right there."""
     number = 0  # points with a source are counted
     for position, (words, sources) in enumerate(points):  # in the order written
         if not sources:  # a heading, a remark or an interpretation
-            st.html(draw(0, words)) if headed(words)[0] else st.markdown(words)  # as it is
+            st.html(draw(0, words, language)) if split_heading(words)[0] else st.markdown(harmless(words))  # as it is
             continue  # nothing to open
         number += 1  # the next point
         places = by_chapter(sources)  # one short link for each chapter
-        with st.container(key=f"point-{'part-' if headed(words)[0] else ''}{number}-{key}"):  # drawn as one block; a part has no number to stand beside
-            st.html(draw(number, words))  # number or heading, and the text
+        with st.container(key=f"point-{'part-' if split_heading(words)[0] else ''}{number}-{key}"):  # drawn as one block; a part has no number to stand beside
+            st.html(draw(number, words, language))  # number or heading, and the text
             source = st.pills(f"Sources of point {number}", list(places), key=key if number == 1 else f"{key}-{position}", disabled=state.get("answering", False), label_visibility="collapsed")  # one small line of links
             if source:  # one is open; clicking it again closes it
                 passages.show_pages(places[source], f"{key}-{position}")  # the words of the book

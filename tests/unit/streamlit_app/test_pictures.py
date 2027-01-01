@@ -38,3 +38,19 @@ def test_a_broken_picture_is_refused(monkeypatch):  # with a reason on the page
 def test_a_fitted_picture_is_accepted_by_the_engine():  # the limits belong together
     import base64  # as it is sent
     assert PictureAgent.usable(base64.b64encode(b"\xff\xd8\xff" + b"0" * (pictures.MOST_BYTES - 3)).decode())  # the largest one
+
+
+def test_a_small_file_with_a_gigantic_picture_is_not_unfolded(monkeypatch):  # an attack with a few kilobytes
+    flat = io.BytesIO()  # in memory
+    Image.new("1", (12_000, 9_000)).save(flat, "PNG")  # one colour can be packed very well
+    monkeypatch.setattr(Image.Image, "convert", lambda *args: (_ for _ in ()).throw(AssertionError("unfolded")))  # must not happen
+    assert len(flat.getvalue()) < 100_000 and pictures.fitting(flat.getvalue()) is None  # refused by its size alone
+
+
+def test_other_kinds_and_broken_files_are_refused():  # whatever their name says
+    picture = Image.effect_noise((60, 60), 90)  # a good one
+    for kind in ("TIFF", "GIF", "BMP", "WEBP"):  # named .png by the sender
+        file = io.BytesIO()  # in memory
+        picture.convert("RGB").save(file, kind)  # in another kind
+        assert pictures.fitting(file.getvalue()) is None  # not opened
+    assert pictures.fitting(photo("PNG", (300, 300))[:2000]) is None and pictures.fitting(b"") is None  # cut off, and empty

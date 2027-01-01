@@ -9,6 +9,7 @@ from typing import Generator, Iterator  # return types of the line-by-line metho
 from ramayana_rag.domain.protocols import ChatModel  # the interface this class depends on
 from ramayana_rag.llm.errors import LLMUnavailableError, ReplyCut  # a reply without its end
 from ramayana_rag.reasoning.citations import name_numbers  # turns passage numbers into places in the book
+from ramayana_rag.reasoning.plain_words import only_words  # no HTML and no links
 from ramayana_rag.reasoning.prompts import MOST_POINTS, REFUSAL_SENTENCE, THOUGHTFUL_PARTS, answer_messages, points_messages  # prompt text lives in prompts.py
 
 
@@ -46,6 +47,11 @@ class Answerer:  # one job: writing answers
 
     def lines(self, question: str, hits, thoughtful: bool = False, feelings=(), sides=(), teachings=()) -> Iterator[object]:  # the same answer, line by line
         """Yield each line of the answer, with citation tags, as soon as it is complete; START_AGAIN means that the lines so far do not count, CUT that the end is missing."""
+        for line in self._lines(question, hits, thoughtful, feelings, sides, teachings):  # as the model wrote it
+            yield only_words(line) if isinstance(line, str) else line  # a question may have asked for something else
+
+    def _lines(self, question: str, hits, thoughtful: bool, feelings, sides, teachings) -> Iterator[object]:  # before cleaning
+        """Yield each line as the model wrote it."""
         if thoughtful or not self._written:  # the points are complete, cited statements
             yield from self._points(question, hits, thoughtful, feelings, sides, teachings)  # they are the answer
             return  # no second call

@@ -10,12 +10,14 @@ from typing import Iterable, Iterator  # types of the event reader
 import httpx  # HTTP client
 
 from ramayana_rag.lines import whole_lines  # splits a reply
+from ramayana_rag.resilience.breaker import CircuitBreaker  # leaves an engine alone that does not answer
 
 ANSWER_TIMEOUT = 300.0  # seconds without any news before giving up on an answer
 LISTEN_TIMEOUT = 240.0  # seconds; the first time, the helper program is made
 SWITCH_TIMEOUT = 45.0  # seconds; longer than the engine gives its connection test
 SHORT_TIMEOUT = 5.0  # seconds for everything that needs no model
 
+ENGINE = CircuitBreaker("engine", failures=3, pause=5.0)  # every drawing asks it several times, so a hanging engine would hold up the page for many seconds
 NOT_REACHABLE = "The app's engine is not reachable."  # nothing answers
 TAKEN = "Another program is using port 8001, which this app needs. Stop that program and start the app again."  # somebody else answers
 
@@ -42,17 +44,30 @@ def _reason(response: httpx.Response) -> str:  # of a refused question
         return "This question cannot be used."  # better than nothing
 
 
+def _get(url: str) -> httpx.Response:  # every short question to the engine
+    """Ask the engine, or fail at once while it is left alone."""
+    if ENGINE.wait():  # it did not answer several times
+        raise httpx.ConnectError("the engine is left alone for a moment")  # the same as no answer
+    try:  # it may not be there
+        response = httpx.get(url, timeout=SHORT_TIMEOUT)  # a few milliseconds
+    except httpx.HTTPError:  # no answer
+        ENGINE.bad()  # one more failure
+        raise  # as usual
+    ENGINE.good()  # it answers, whatever it says
+    return response  # as it is
+
+
 def _status(base_url: str) -> dict:  # used by everything that asks how the engine is
     """Return the engine's report on itself; raise ValueError when something else answers."""
-    status = httpx.get(f"{base_url}/api/status", timeout=SHORT_TIMEOUT).json()  # not even JSON from many programs
+    status = _get(f"{base_url}/api/status").json()  # not even JSON from many programs
     if not isinstance(status, dict):  # from another program
         raise ValueError("no report of this engine")  # not ours
     return status  # flags and counts
 
 
-def stream_answer(base_url: str, question: str, kanda: str | None, conversation: str, quick: bool = False, thoughtful: bool = False, picture: str | None = None) -> Iterator[tuple[str, dict]]:  # one question
+def stream_answer(base_url: str, question: str, kanda: str | None, conversation: str, quick: bool = False, thoughtful: bool = False, picture: str | None = None, language: str | None = None) -> Iterator[tuple[str, dict]]:  # one question
     """Ask a question and yield progress, the growing answer and the final answer."""
-    body = {"question": question, "kanda": kanda, "conversation": conversation, "quick": quick, "thoughtful": thoughtful, "picture": picture}  # the engine's request format
+    body = {"question": question, "kanda": kanda, "conversation": conversation, "quick": quick, "thoughtful": thoughtful, "picture": picture, "language": language}  # the engine's request format
     with httpx.stream("POST", f"{base_url}/api/ask", json=body, timeout=ANSWER_TIMEOUT) as response:  # keep the reply open
         if response.status_code == 422:  # the question or the picture cannot be used
             response.read()  # the reason
@@ -75,7 +90,10 @@ def hear(base_url: str, recording: bytes) -> tuple[bool, str]:  # a spoken quest
 def running(base_url: str) -> bool:  # asked before the page is drawn
     """Return True when the engine answers."""
     try:  # it may still be starting
-        return httpx.get(f"{base_url}/api/status", timeout=SHORT_TIMEOUT).is_success  # any good answer will do
+        there = httpx.get(f"{base_url}/api/status", timeout=SHORT_TIMEOUT).is_success  # any good answer will do; asked directly, because this waits for a start
+        if there:  # it has started
+            ENGINE.good()  # no pause is needed any more
+        return there  # yes or no
     except httpx.HTTPError:  # no answer
         return False  # not yet
 
@@ -83,7 +101,7 @@ def running(base_url: str) -> bool:  # asked before the page is drawn
 def fetch_passage(base_url: str, passage_id: str) -> str | None:  # text behind a citation
     """Return the passage as flowing paragraphs, or None when it is unknown."""
     try:  # the engine may have stopped
-        response = httpx.get(f"{base_url}/api/passage/{passage_id}", timeout=SHORT_TIMEOUT)  # ask the API
+        response = _get(f"{base_url}/api/passage/{passage_id}")  # ask the API
     except httpx.HTTPError:  # no answer
         return None  # the sidebar says why
     return flowing(response.json()["text"]) if response.is_success else None  # unknown ids give an error code
@@ -92,7 +110,7 @@ def fetch_passage(base_url: str, passage_id: str) -> str | None:  # text behind 
 def fetch_chapter(base_url: str, place: str) -> list[str]:  # reading on from a citation
     """Return the paragraphs of a chapter, or an empty list when there is no such chapter."""
     try:  # the engine may have stopped
-        response = httpx.get(f"{base_url}/api/chapter/{place}", timeout=SHORT_TIMEOUT)  # ask the API
+        response = _get(f"{base_url}/api/chapter/{place}")  # ask the API
     except httpx.HTTPError:  # no answer
         return []  # the sidebar says why
     return [flowing(text) for text in response.json()["paragraphs"]] if response.is_success else []  # unknown chapters give an error code
@@ -110,7 +128,7 @@ def quick_state(base_url: str) -> tuple[bool, str]:  # can the switch be used
 
 
 def model_state(base_url: str) -> tuple[str, str]:  # position of the switch
-    """Return which model writes the answers, local or openai, and its name; two empty texts when the engine cannot say."""
+    """Return which model writes the answers, local, openai or cloudflare, and its name; two empty texts when the engine cannot say."""
     try:  # the engine may not be running
         status = _status(base_url)  # the engine knows, the page does not guess
         return status["model"], status["model_name"]  # both
@@ -125,6 +143,14 @@ def choose_model(base_url: str, wanted: str) -> tuple[bool, str]:  # the reader 
         return reply["done"], reply["message"]  # switched, or the reason
     except (httpx.HTTPError, ValueError, KeyError):  # no usable answer
         return False, "The app's engine did not answer. The model was not changed."  # say so
+
+
+def for_visitors(base_url: str) -> bool | None:  # asked before the page starts
+    """Return whether the running engine was started for visitors, or None when it does not answer."""
+    try:  # it may have just stopped
+        return bool(_status(base_url).get("hosted", False))  # an engine of an older version is a private one
+    except (httpx.HTTPError, ValueError):  # no usable answer
+        return None  # unknown
 
 
 def problems(base_url: str) -> list[str]:  # readiness check

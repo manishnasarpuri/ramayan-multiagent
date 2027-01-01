@@ -155,14 +155,14 @@ def show_leaf() -> str | None:  # fourth tab
     return asked  # nothing when nothing was clicked
 
 
-def show(book: str | None):  # an empty conversation
+def show(book: str | None, microphone: bool = True):  # an empty conversation
     """Draw the whole start page and return the question that was clicked, or what was typed, perhaps with a picture."""
     if state.step is None:  # not walking
         st.html(look.hero(book, story.ABOUT.get(book, "Answers from Valmiki's epic, each with the passage it comes from.")))  # picture with the name
     else:  # the walk needs the room
         st.html(look.strip(book))  # a low picture
     with st.container():  # inside the page, because a box at the bottom makes the page open scrolled down
-        typed = st.chat_input("Ask about the Ramayana, speak, or add a picture", key="first-question", max_chars=LONGEST_QUESTION, accept_file=True, file_type=PICTURES, accept_audio=True)  # right below the picture
+        typed = st.chat_input("Ask about the Ramayana, speak, or add a picture" if microphone else "Ask about the Ramayana, or add a picture", key="first-question", max_chars=LONGEST_QUESTION, accept_file=True, file_type=PICTURES, accept_audio=microphone)  # right below the picture
     names = [":material/map: The journey", ":material/groups: The people", ":material/psychology_alt: Who am I?", ":material/history_edu: Leaf of the day"]  # one at a time
     asked = None  # nothing yet
     for tab, draw in zip(st.tabs(names), (show_journey, show_people, show_riddle, show_leaf)):  # each with its own drawing

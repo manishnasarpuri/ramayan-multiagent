@@ -1,4 +1,4 @@
-"""The switch between the local model and OpenAI. It moves only after the connection was tested.
+"""The switch between the local model, OpenAI and Cloudflare. It moves only after the connection was tested.
 
 The reader chooses who writes, and every call of a language model goes to the chosen one.
 """
@@ -10,7 +10,7 @@ from ramayana_rag.domain.protocols import ChatModel  # what both models are
 from ramayana_rag.llm.errors import LLMUnavailableError  # a test that failed
 from ramayana_rag.llm.model_lock import MODEL_LOCK  # held while a question is answered
 
-LOCAL, OPENAI = "local", "openai"  # the two positions of the switch
+LOCAL, OPENAI, CLOUDFLARE = "local", "openai", "cloudflare"  # the positions of the switch
 BUSY = "A question is being answered. Switch when it is finished."  # reason for waiting
 LOGGER = logging.getLogger(__name__)  # server log
 
@@ -18,10 +18,10 @@ LOGGER = logging.getLogger(__name__)  # server log
 class ModelChoice:  # one job: knowing which model is in use
     """Remembers the chosen model until the engine stops; every start begins with the local one, so nothing leaves the computer by accident."""
 
-    def __init__(self, names: dict[str, str], tests: dict[str, Callable[[], None]]) -> None:  # name and connection test of each model
-        """Begin with the local model."""
+    def __init__(self, names: dict[str, str], tests: dict[str, Callable[[], None]], first: str = LOCAL) -> None:  # name and connection test of each model
+        """Begin with the local model, or on a host with the only one there is."""
         self._names, self._tests = names, tests  # by position of the switch
-        self.current = LOCAL  # never OpenAI without being asked
+        self.current = first  # at home never one on the internet without being asked
 
     @property  # read like a value
     def name(self) -> str:  # for the page and the report
@@ -50,8 +50,8 @@ class ModelChoice:  # one job: knowing which model is in use
 class ChosenModel:  # implements the ChatModel protocol
     """Passes every call to the model that is in use at that moment."""
 
-    def __init__(self, choice: ModelChoice, models: dict[str, ChatModel]) -> None:  # the switch and both models
-        """Keep both models; making them sends nothing."""
+    def __init__(self, choice: ModelChoice, models: dict[str, ChatModel]) -> None:  # the switch and all models
+        """Keep the models; making them sends nothing."""
         self._choice, self._models = choice, models  # looked up at every call
 
     def chat(self, role: str, messages: list[dict], json_mode: bool) -> str:  # one model call

@@ -9,10 +9,18 @@ import tempfile  # a folder that is removed afterwards
 from functools import lru_cache  # remembers the voice
 from pathlib import Path  # location of the recording
 
+from ramayana_rag.languages.known import ENGLISH, LANGUAGES, heading_in, split_heading  # voices and headings of other languages
+
 ART = Path(__file__).with_name("art")  # scripts for the page
 VOICES = ("Tara", "Samantha")  # an Indian and an American female voice of the Mac; the second is used when the first is missing
 SOUND = "aac@24000"  # the full quality of these voices
 SLOWEST = 60  # seconds before giving up
+
+
+def translated_headings(text: str, language: str) -> str:  # pure
+    """Return an answer whose headings are in the language of its text."""
+    lines = [(split_heading(line), line) for line in text.splitlines()]  # heading and rest
+    return "\n".join(f"{heading_in(heading, language)}: {rest}" if heading else line for (heading, rest), line in lines)  # other lines stay
 
 
 def spoken(text: str) -> str:  # pure, so it is easy to test
@@ -37,18 +45,28 @@ def best_voice(listed: str) -> str:  # pure
     return next((voice for voice in VOICES if voice in installed), VOICES[-1])  # the best one first
 
 
-@lru_cache(maxsize=1)  # the list does not change while the app runs
-def _voice() -> str:  # asked once
-    """Return the voice to use on this Mac."""
-    return best_voice(subprocess.run(["say", "-v", "?"], text=True, check=True, capture_output=True, timeout=SLOWEST).stdout)  # all installed voices
+def voice_of(listed: str, region: str) -> str | None:  # pure
+    """Return the first normal voice in the Mac's list that speaks the language of a region such as hi_IN, or None."""
+    fitting = [found[1] for found in re.finditer(rf"^(\S+) +{region}\b", listed, re.MULTILINE)]  # novelty voices have a longer name, with brackets
+    return fitting[0] if fitting else None  # none installed
 
 
-def recording(text: str) -> bytes | None:  # takes a second or a few
+@lru_cache(maxsize=None)  # the list does not change while the app runs
+def _voice(language: str = ENGLISH) -> str | None:  # asked once for each language
+    """Return the voice to use on this Mac, or None when it has none for the language."""
+    listed = subprocess.run(["say", "-v", "?"], text=True, check=True, capture_output=True, timeout=SLOWEST).stdout  # all installed voices
+    return best_voice(listed) if language == ENGLISH else voice_of(listed, LANGUAGES[language].voice)  # our own choice for English
+
+
+def recording(text: str, language: str = ENGLISH) -> bytes | None:  # takes a second or a few
     """Return the answer as sound that a browser can play, or None when the Mac cannot speak it."""
     with tempfile.TemporaryDirectory() as folder:  # nothing is kept
         file = Path(folder) / "answer.m4a"  # a small format
         try:  # this may be no Mac
-            subprocess.run(["say", "-v", _voice(), "-o", str(file), "--file-format=m4af", f"--data-format={SOUND}"], input=spoken(text), text=True, check=True, capture_output=True, timeout=SLOWEST)  # the text goes in directly, not through a command line
+            voice = _voice(language)  # it must know the language
+            if voice is None:  # another voice would only make noise
+                return None  # the page says so
+            subprocess.run(["say", "-v", voice, "-o", str(file), "--file-format=m4af", f"--data-format={SOUND}"], input=spoken(translated_headings(text, language)), text=True, check=True, capture_output=True, timeout=SLOWEST)  # the text goes in directly, not through a command line
             return file.read_bytes()  # the whole recording
         except (OSError, subprocess.SubprocessError):  # no voice
             return None  # the page says so
